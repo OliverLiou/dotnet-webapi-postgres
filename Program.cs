@@ -38,7 +38,7 @@ if (string.IsNullOrWhiteSpace(jwtSettings.Audience))
 
 builder.Services.AddIdentity<User, Role>().AddEntityFrameworkStores<TemplateContext>();
 
-builder.Services.AddDbContext<TemplateContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<TemplateContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
