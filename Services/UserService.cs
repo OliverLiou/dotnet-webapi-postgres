@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Models.Context;
 using DotnetWebapiPostgres.Models.Entities;
@@ -95,31 +96,37 @@ namespace DotnetWebapiPostgres.Services
             var rolesToAddNames = roles.Except(currentRoles).ToList();
             var rolesToRemoveNames = currentRoles.Except(roles).ToList();
 
+            // 1. 使用 Union() 聯集所有待處理的角色名稱，並在單次資料庫請求中查出所有對應的角色實體
+            var allRequiredRoleNames = rolesToAddNames.Union(rolesToRemoveNames).ToList();
+            var rolesInDb = await _roleManager.Roles
+                .Where(r => allRequiredRoleNames.Contains(r.Name!))
+                .ToListAsync();
+
+            var roleMap = rolesInDb.ToDictionary(r => r.Name!, r => r.Id);
+
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // 1. 刪除角色：使用 DeleteSingleDataAsync
+                // 2. 刪除角色：使用 DeleteSingleDataAsync
                 foreach (var name in rolesToRemoveNames)
                 {
-                    var role = await _roleManager.FindByNameAsync(name);
-                    if (role != null)
+                    if (roleMap.TryGetValue(name, out var roleId))
                     {
                         // 刪除關聯，主鍵為 [UserId, RoleId]
-                        await _userRoleRepository.DeleteSingleDataAsync([userId, role.Id], editorName);
+                        await _userRoleRepository.DeleteSingleDataAsync([userId, roleId], editorName);
                     }
                 }
 
-                // 2. 新增角色：使用 SaveMultipleDataAsync
+                // 3. 新增角色：使用 SaveMultipleDataAsync
                 var userRolesToAdd = new List<IdentityUserRole<string>>();
                 foreach (var name in rolesToAddNames)
                 {
-                    var role = await _roleManager.FindByNameAsync(name);
-                    if (role != null)
+                    if (roleMap.TryGetValue(name, out var roleId))
                     {
                         userRolesToAdd.Add(new IdentityUserRole<string>
                         {
                             UserId = userId,
-                            RoleId = role.Id
+                            RoleId = roleId
                         });
                     }
                 }

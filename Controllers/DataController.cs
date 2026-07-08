@@ -29,7 +29,7 @@ namespace DotnetWebapiPostgres.Controllers
         [SwaggerOperation(Description = "取得指定的 Table1 資料")]
         public async Task<IActionResult> GetTable1(int table1Id)
         {
-            var result = await _table1RepositoryService.GetDataWithIdAsync([table1Id]);
+            var result = await _table1RepositoryService.GetDataWithIdAsync([table1Id], asNoTracking: true);
 
             return Ok(result);
         }
