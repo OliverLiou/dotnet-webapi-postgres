@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/template",
+  "author": "OliverLiou",
+  "classifications": [ "Web", "WebAPI", "PostgreSQL" ],
+  "name": "Oliver DotNet Web API PostgreSQL Template",
+  "identity": "Oliver.WebApi.Postgres",
+  "shortName": "oliver-webapi-postgres",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sourceName": "DotnetWebapiPostgres",
+  "preferNameDirectory": true,
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "exclude": [
+            "**/bin/**",
+            "**/obj/**",
+            "**/.vs/**",
+            "**/.vscode/**",
+            "**/.git/**",
+            "**/.idea/**",
+            "**/*.user",
+            "LICENSE",
+            "README.md",
+            "appsettings.json"
+          ]
+        }
+      ]
+    }
+  ]
+}
