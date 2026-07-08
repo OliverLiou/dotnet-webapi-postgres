@@ -14,9 +14,9 @@ using System.Linq.Expressions;
 
 namespace DotnetWebapiPostgres.Controllers
 {
-    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class DataController(
         IMapper mapper,
         IRepositoryService<Table1, Table1Log> table1RepositoryService) : ControllerBase
@@ -29,7 +29,7 @@ namespace DotnetWebapiPostgres.Controllers
         [SwaggerOperation(Description = "取得指定的 Table1 資料")]
         public async Task<IActionResult> GetTable1(int table1Id)
         {
-            var result = await _table1RepositoryService.GetDataWithIdAsync([table1Id]);
+            var result = await _table1RepositoryService.GetDataWithIdAsync([table1Id], asNoTracking: true);
 
             return Ok(result);
         }

@@ -227,7 +227,7 @@ namespace DotnetWebapiPostgres.Services
             }
         }
 
-        public async Task<User?> GetUserByUserNameAsync(string userName) => await _context.Users.FirstOrDefaultAsync(u => u.UserName == userName);
+        public async Task<User?> GetUserByUserNameAsync(string userName) => await _context.Users.FirstOrDefaultAsync(u => u.NormalizedUserName == userName.ToUpper());
 
         public async Task<User?> GetUserByIdAsync(string userId) => await _userManager.FindByIdAsync(userId);
 

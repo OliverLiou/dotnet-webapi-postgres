@@ -25,7 +25,34 @@ namespace DotnetWebapiPostgres.Services
         private readonly string _update = configuration.GetSection("MethodName")["Update"]!;
         private readonly string _delete = configuration.GetSection("MethodName")["Delete"]!;
 
-        public async Task<T?> GetDataWithIdAsync(object[] id) => await _context.Set<T>().FindAsync(id);
+        public async Task<T?> GetDataWithIdAsync(object[] id, bool asNoTracking = false)
+        {
+            if (!asNoTracking)
+            {
+                return await _context.Set<T>().FindAsync(id);
+            }
+
+            var keyProperties = _context.Model.FindEntityType(typeof(T))?.FindPrimaryKey()?.Properties;
+            if (keyProperties == null)
+            {
+                return await _context.Set<T>().FindAsync(id);
+            }
+
+            var parameter = Expression.Parameter(typeof(T), "x");
+            Expression? body = null;
+            for (int i = 0; i < keyProperties.Count; i++)
+            {
+                var keyProp = keyProperties[i];
+                var propExpr = Expression.Property(parameter, keyProp.Name);
+                var valExpr = Expression.Constant(id[i], keyProp.ClrType);
+                var eqExpr = Expression.Equal(propExpr, valExpr);
+                body = body == null ? eqExpr : Expression.AndAlso(body, eqExpr);
+            }
+
+            if (body == null) return null;
+            var predicate = Expression.Lambda<Func<T, bool>>(body, parameter);
+            return await _context.Set<T>().AsNoTracking().FirstOrDefaultAsync(predicate);
+        }
 
         public async Task SaveSingleDataAsync(T entity, string editorName)
         {
@@ -45,7 +72,6 @@ namespace DotnetWebapiPostgres.Services
                 else
                 {
                     methodName = _update;
-                    _context.Entry(oldEntity).State = EntityState.Modified;
                     _context.Entry(oldEntity).CurrentValues.SetValues(entity);
                 }
 
@@ -77,20 +103,76 @@ namespace DotnetWebapiPostgres.Services
             }
         }
 
+        /// <summary>
+        /// 批次從資料庫中找出已存在於資料庫的實體，以避免 N+1 查詢問題
+        /// </summary>
+        private async Task<List<T>> GetExistingEntitiesAsync(List<T> entities)
+        {
+            var keyProperties = _context.Model.FindEntityType(typeof(T))?.FindPrimaryKey()?.Properties;
+            if (keyProperties == null || keyProperties.Count == 0)
+            {
+                return [];
+            }
+
+            var parameter = Expression.Parameter(typeof(T), "x");
+            Expression? body = null;
+
+            // 動態組裝表達式樹: (Key1 == val1 && Key2 == val2) || (Key1 == val3 && Key2 == val4) ...
+            foreach (var entity in entities)
+            {
+                Expression? entityMatch = null;
+                foreach (var keyProp in keyProperties)
+                {
+                    var propExpr = Expression.Property(parameter, keyProp.Name);
+                    var val = entity.GetType().GetProperty(keyProp.Name)?.GetValue(entity);
+                    var valExpr = Expression.Constant(val, keyProp.ClrType);
+                    var eqExpr = Expression.Equal(propExpr, valExpr);
+                    
+                    entityMatch = entityMatch == null ? eqExpr : Expression.AndAlso(entityMatch, eqExpr);
+                }
+
+                if (entityMatch != null)
+                {
+                    body = body == null ? entityMatch : Expression.OrElse(body, entityMatch);
+                }
+            }
+
+            if (body == null)
+            {
+                return [];
+            }
+
+            var predicate = Expression.Lambda<Func<T, bool>>(body, parameter);
+            return await _context.Set<T>().Where(predicate).ToListAsync();
+        }
+
         public async Task SaveMultipleDataAsync(List<T> entities, string editorName)
         {
+            if (entities == null || entities.Count == 0) return;
+
             var hasExistingTransaction = _context.Database.CurrentTransaction != null;
             var transaction = hasExistingTransaction ? null : await _context.Database.BeginTransactionAsync();
             try
             {
                 var utcNow = DateTime.UtcNow;
+                var keyProperties = _context.Model.FindEntityType(typeof(T))?.FindPrimaryKey()?.Properties;
+                if (keyProperties == null) 
+                    throw new InvalidOperationException($"Entity type {typeof(T).Name} does not have a primary key defined.");
+
+                // 1. 批次向資料庫查詢已存在的實體 (避免 N+1 查詢)
+                var dbEntities = await GetExistingEntitiesAsync(entities);
+
                 var existingEntities = new List<(T CurrentEntity, T InputEntity)>();
                 var newEntities = new List<T>();
 
+                // 取得主鍵值的輔助函式
+                object?[] GetKeys(T ent) => keyProperties.Select(p => ent.GetType().GetProperty(p.Name)?.GetValue(ent)).ToArray();
+
+                // 2. 將傳入的實體區分為「更新」與「新增」
                 foreach (var entity in entities)
                 {
-                    var id = GetPrimaryKeyValues(entity);
-                    var currentEntity = await GetDataWithIdAsync(id!);
+                    var idKeys = GetKeys(entity);
+                    var currentEntity = dbEntities.FirstOrDefault(dbEnt => GetKeys(dbEnt).SequenceEqual(idKeys));
 
                     if (currentEntity == null)
                         newEntities.Add(entity);
@@ -98,21 +180,24 @@ namespace DotnetWebapiPostgres.Services
                         existingEntities.Add((currentEntity, entity));
                 }
 
+                // 3. 處理更新資料的狀態與日誌
                 foreach (var (currentEntity, inputEntity) in existingEntities)
                 {
                     _context.Entry(currentEntity).CurrentValues.SetValues(inputEntity);
                     await ContextCreateLog(inputEntity, new Log { EditorName = editorName, Method = _update, ExecuteTime = utcNow });
                 }
 
+                // 4. 處理新增資料並儲存以產生主鍵
                 if (newEntities.Count > 0)
                 {
                     await _context.Set<T>().AddRangeAsync(newEntities);
-                    //必須先儲存才能取得新增資料的Id，才能寫入Log
                     await _context.SaveChangesAsync();
                 }
 
                 foreach (var entity in newEntities)
+                {
                     await ContextCreateLog(entity, new Log { EditorName = editorName, Method = _create, ExecuteTime = utcNow });
+                }
 
                 await _context.SaveChangesAsync();
                 
@@ -246,7 +331,8 @@ namespace DotnetWebapiPostgres.Services
             if (entityProperty.PropertyType == typeof(string))
             {
                 var notNullExpression = Expression.NotEqual(property, Expression.Constant(null, typeof(string)));
-                var containsExpression = Expression.Call(property, StringContainsMethod, Expression.Constant(keyword));
+                var propertyToLower = Expression.Call(property, typeof(string).GetMethod(nameof(string.ToLower), Type.EmptyTypes)!);
+                var containsExpression = Expression.Call(propertyToLower, StringContainsMethod, Expression.Constant(keyword.ToLower()));
                 return Expression.AndAlso(notNullExpression, containsExpression);
             }
 

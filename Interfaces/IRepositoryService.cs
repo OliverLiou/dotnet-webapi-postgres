@@ -10,9 +10,9 @@ namespace DotnetWebapiPostgres.Interfaces
     public interface IRepositoryService<T, TLog> where T : class where TLog : class, ILogInterface
     {
         /// <summary>
-        /// 取得單筆資料
+        /// 取得單筆資料，可選擇是否不進行變更追蹤 (asNoTracking)
         /// </summary>
-        Task<T?> GetDataWithIdAsync(object[] id);
+        Task<T?> GetDataWithIdAsync(object[] id, bool asNoTracking = false);
 
         /// <summary>
         /// 在同一個交易中完成，新增或更新單筆資料，並記錄操作日誌。

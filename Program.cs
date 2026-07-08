@@ -8,6 +8,7 @@ using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Settings;
 using DotnetWebapiPostgres.Services;
 using DotnetWebapiPostgres.Middlewares;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -38,7 +39,7 @@ if (string.IsNullOrWhiteSpace(jwtSettings.Audience))
 
 builder.Services.AddIdentity<User, Role>().AddEntityFrameworkStores<TemplateContext>();
 
-builder.Services.AddDbContext<TemplateContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<TemplateContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -76,6 +77,9 @@ builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+builder.Services.AddMemoryCache();
+builder.Services.AddTransient<IClaimsTransformation, CustomClaimsTransformation>();
 
 builder.Services.AddAuthentication(options =>
     {   

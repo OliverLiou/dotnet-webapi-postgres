@@ -1,6 +1,6 @@
 {
   "ConnectionStrings": {
-    "DefaultConnection": "please provide your connection string here"
+    "DefaultConnection": "Host=your_host;Database=your_database;Username=your_username;Password=your_password"
   },
   "JwtSettings": {
     "SecretKey": "please provide your secret key here",
