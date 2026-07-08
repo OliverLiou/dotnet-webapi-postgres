@@ -42,5 +42,12 @@ namespace DotnetWebapiPostgres.Interfaces
         /// <param name="adUserInfo">AD 使用者資訊 DTO</param>
         /// <returns>轉換後的 User 實體</returns>
         User MapAdUserInfoToUser(string userName, AdUserInfoDto adUserInfo);
+
+        /// <summary>
+        /// 根據使用者名稱取得其角色列表 (支援 Memory Cache 快取)
+        /// </summary>
+        /// <param name="userName">使用者帳號</param>
+        /// <returns>角色名稱列表</returns>
+        Task<IList<string>> GetUserRolesByNameAsync(string userName);
     }
 }

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Models.Context;
 using DotnetWebapiPostgres.Models.Entities;
@@ -22,7 +23,8 @@ namespace DotnetWebapiPostgres.Services
         UserManager<User> userManager,
         RoleManager<Role> roleManager,
         IRepositoryService<IdentityUserRole<string>, UserRoleLog> userRoleRepository,
-        TemplateContext context) : IUserService
+        TemplateContext context,
+        IMemoryCache memoryCache) : IUserService
     {
         private readonly IAuthService _authService = authService;
         private readonly IRepositoryService<User, UserLog> _userRepository = userRepository;
@@ -30,6 +32,7 @@ namespace DotnetWebapiPostgres.Services
         private readonly RoleManager<Role> _roleManager = roleManager;
         private readonly IRepositoryService<IdentityUserRole<string>, UserRoleLog> _userRoleRepository = userRoleRepository;
         private readonly TemplateContext _context = context;
+        private readonly IMemoryCache _cache = memoryCache;
 
         /// <summary>
         /// AD 登入成功後，建立或更新使用者資料，並更新最後登入時間
@@ -137,6 +140,13 @@ namespace DotnetWebapiPostgres.Services
                 }
 
                 await transaction.CommitAsync();
+
+                // 成功寫入資料庫後，清除該使用者在 Memory Cache 中的角色快取
+                if (!string.IsNullOrEmpty(user.UserName))
+                {
+                    string cacheKey = $"UserRoles_{user.UserName.ToUpper()}";
+                    _cache.Remove(cacheKey);
+                }
             }
             catch (Exception)
             {
@@ -152,6 +162,38 @@ namespace DotnetWebapiPostgres.Services
         {
             user.LastLoginAt = DateTime.UtcNow;
             await _userRepository.SaveSingleDataAsync(user, systemUserName);
+        }
+
+        /// <summary>
+        /// 根據使用者名稱取得其角色列表 (含 Memory Cache 快取機制)
+        /// </summary>
+        public async Task<IList<string>> GetUserRolesByNameAsync(string userName)
+        {
+            if (string.IsNullOrEmpty(userName))
+            {
+                return new List<string>();
+            }
+
+            string cacheKey = $"UserRoles_{userName.ToUpper()}";
+
+            if (!_cache.TryGetValue(cacheKey, out IList<string>? roles) || roles == null)
+            {
+                var user = await _userManager.FindByNameAsync(userName);
+                if (user == null)
+                {
+                    return new List<string>();
+                }
+
+                roles = await _userManager.GetRolesAsync(user);
+
+                var cacheEntryOptions = new MemoryCacheEntryOptions()
+                    .SetSlidingExpiration(TimeSpan.FromMinutes(5))
+                    .SetAbsoluteExpiration(TimeSpan.FromMinutes(15));
+
+                _cache.Set(cacheKey, roles, cacheEntryOptions);
+            }
+
+            return roles;
         }
     }
 }

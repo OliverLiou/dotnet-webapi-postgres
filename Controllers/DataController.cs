@@ -14,9 +14,9 @@ using System.Linq.Expressions;
 
 namespace DotnetWebapiPostgres.Controllers
 {
-    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class DataController(
         IMapper mapper,
         IRepositoryService<Table1, Table1Log> table1RepositoryService) : ControllerBase
