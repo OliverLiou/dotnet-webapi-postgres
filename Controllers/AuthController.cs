@@ -129,7 +129,9 @@ namespace DotnetWebapiPostgres.Controllers
                 UserName = user.UserName ?? string.Empty,
                 EmployeeName = user.EmployeeName ?? string.Empty,
                 Email = user.Email ?? string.Empty,
-                RoleNames = roleNames.ToList()
+                PhoneNumber = user.PhoneNumber,
+                IsActive = user.IsActive,
+                RoleNames = [.. roleNames]
             };
 
             return Ok(userInfo);
