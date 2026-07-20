@@ -81,6 +81,29 @@ namespace DotnetWebapiPostgres.Controllers
         }
 
         /// <summary>
+        /// 上傳使用者大頭貼 (multipart/form-data)，後端轉檔為 WebP 並儲存
+        /// </summary>
+        [HttpPost("UploadAvatar/{userId}")]
+        [SwaggerOperation(Description = "上傳使用者大頭貼，轉檔為 WebP 格式儲存，回傳新的相對路徑")]
+        public async Task<IActionResult> UploadAvatar(string userId, IFormFile file)
+        {
+            try
+            {
+                var editorName = GetCurrentUserNameFromToken();
+                var avatarUrl = await _userService.UploadAvatarAsync(userId, file, editorName);
+                return Ok(new { AvatarUrl = avatarUrl });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new ErrorResponse { Message = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new ErrorResponse { Message = ex.Message });
+            }
+        }
+
+        /// <summary>
         /// 取得當前JWT Token的使用者名稱，供 RepositoryService 的 Log 紀錄使用
         /// </summary>
         private string GetCurrentUserNameFromToken()

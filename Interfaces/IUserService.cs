@@ -26,6 +26,11 @@ namespace DotnetWebapiPostgres.Interfaces
         Task UpdateUserAsync(string userId, UpdateUserRequest request, string editorName);
 
         /// <summary>
+        /// 上傳使用者大頭使用者大頭貼，轉檔為 WebP 並儲存，回傳相對路徑
+        /// </summary>
+        Task<string> UploadAvatarAsync(string userId, IFormFile file, string editorName);
+
+        /// <summary>
         /// 更新使用者角色權限
         /// </summary>
         Task UpdateUserRolesAsync(string userId, List<string> roles, string editorName);

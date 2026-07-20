@@ -8,7 +8,7 @@ namespace DotnetWebapiPostgres.DTOs.Responses.User
         public required string UserName { get; set; }
         public string? EmployeeName { get; set; }
         public string Email { get; set; } = string.Empty;
-        public string? Picture { get; set; }
+        public string? AvatarUrl { get; set; }
         public string? PhoneNumber { get; set; } = null;
         public bool IsActive { get; set; } = false;
         

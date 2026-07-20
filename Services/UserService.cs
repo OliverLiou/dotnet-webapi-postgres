@@ -2,15 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats.Webp;
+using SixLabors.ImageSharp.Processing;
 using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Models.Context;
 using DotnetWebapiPostgres.Models.Entities;
 using DotnetWebapiPostgres.Models.EntityLogs;
 using DotnetWebapiPostgres.DTOs.Responses.User;
 using DotnetWebapiPostgres.DTOs.Requests.User;
+using DotnetWebapiPostgres.Settings;
 
 namespace DotnetWebapiPostgres.Services
 {
@@ -24,7 +30,8 @@ namespace DotnetWebapiPostgres.Services
         RoleManager<Role> roleManager,
         IRepositoryService<IdentityUserRole<string>, UserRoleLog> userRoleRepository,
         TemplateContext context,
-        IMemoryCache memoryCache) : IUserService
+        IMemoryCache memoryCache,
+        IOptions<AvatarSettings> avatarOptions) : IUserService
     {
         private readonly IAuthService _authService = authService;
         private readonly IRepositoryService<User, UserLog> _userRepository = userRepository;
@@ -33,6 +40,7 @@ namespace DotnetWebapiPostgres.Services
         private readonly IRepositoryService<IdentityUserRole<string>, UserRoleLog> _userRoleRepository = userRoleRepository;
         private readonly TemplateContext _context = context;
         private readonly IMemoryCache _cache = memoryCache;
+        private readonly AvatarSettings _avatarSettings = avatarOptions.Value;
 
         /// <summary>
         /// AD 登入成功後，建立或更新使用者資料，並更新最後登入時間
@@ -85,6 +93,66 @@ namespace DotnetWebapiPostgres.Services
             user.IsActive = request.IsActive;
 
             await _userRepository.SaveSingleDataAsync(user, editorName);
+        }
+
+        /// <summary>
+        /// 上傳使用者大頭貼：驗證檔案大小/副檔名，轉檔為 WebP 儲存至外部目錄，更新 User.AvatarUrl，回傳相對路徑
+        /// </summary>
+        public async Task<string> UploadAvatarAsync(string userId, IFormFile file, string editorName)
+        {
+            if (file == null || file.Length == 0)
+                throw new ArgumentException("未選擇檔案或檔案為空");
+
+            if (file.Length > _avatarSettings.MaxFileSizeBytes)
+                throw new ArgumentException($"檔案大小超過限制 (上限 {_avatarSettings.MaxFileSizeBytes / 1024 / 1024} MB)");
+
+            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (!_avatarSettings.AllowedExtensions.Contains(extension))
+                throw new ArgumentException($"不支援的副檔名 {extension}，僅支援 {string.Join(", ", _avatarSettings.AllowedExtensions)}");
+
+            var user = await _userRepository.GetDataWithIdAsync([userId])
+                ?? throw new KeyNotFoundException("查無此使用者");
+
+            // 解析儲存目錄的絕對路徑 (相對於 ContentRoot)
+            var contentRoot = AppContext.BaseDirectory;
+            // AppContext.BaseDirectory 為 bin/Debug/net10.0，取上三層回到專案根目錄
+            var projectRoot = Path.GetFullPath(Path.Combine(contentRoot, "..", "..", ".."));
+            var storageRoot = Path.GetFullPath(Path.Combine(projectRoot, _avatarSettings.StoragePath));
+            Directory.CreateDirectory(storageRoot);
+
+            // 產生檔名：{userId}_{timestamp}.webp
+            var fileName = $"{userId}_{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}.webp";
+            var fullPath = Path.Combine(storageRoot, fileName);
+
+            // 用 ImageSharp 載入並轉存為 WebP
+            using (var inputStream = file.OpenReadStream())
+            using (var image = Image.Load(inputStream))
+            {
+                image.Mutate(ctx => ctx.Resize(new ResizeOptions
+                {
+                    Mode = ResizeMode.Max,
+                    Size = new Size(512, 512)
+                }));
+
+                await image.SaveAsync(fullPath, new WebpEncoder { Quality = 80 });
+            }
+
+            // 刪除舊的大頭貼檔案 (避免檔案累積)
+            if (!string.IsNullOrEmpty(user.AvatarUrl))
+            {
+                var oldFileName = Path.GetFileName(user.AvatarUrl);
+                var oldFullPath = Path.Combine(storageRoot, oldFileName);
+                if (File.Exists(oldFullPath) && oldFileName != fileName)
+                {
+                    try { File.Delete(oldFullPath); } catch { /* 忽略刪除失敗 */ }
+                }
+            }
+
+            var relativePath = $"{_avatarSettings.RequestPath}/{fileName}";
+            user.AvatarUrl = relativePath;
+            await _userRepository.SaveSingleDataAsync(user, editorName);
+
+            return relativePath;
         }
 
         /// <summary>

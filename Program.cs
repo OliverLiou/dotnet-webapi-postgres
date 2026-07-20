@@ -11,6 +11,7 @@ using DotnetWebapiPostgres.Middlewares;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
@@ -22,6 +23,7 @@ var connectionString = builder.Configuration.GetConnectionString(connectionName)
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
 builder.Services.Configure<LdapSettings>(builder.Configuration.GetSection(LdapSettings.SectionName));
+builder.Services.Configure<AvatarSettings>(builder.Configuration.GetSection(AvatarSettings.SectionName));
 
 var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
     ?? throw new InvalidOperationException("JwtSettings configuration is required.");
@@ -137,6 +139,19 @@ if (app.Environment.IsDevelopment())
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseCors(corsPolicyName);
+
+// 大頭貼靜態檔案服務：指向 ContentRoot 上一層的 avatars 目錄
+var avatarSettings = builder.Configuration.GetSection(AvatarSettings.SectionName).Get<AvatarSettings>()
+    ?? new AvatarSettings();
+var avatarDirectory = Path.GetFullPath(
+    Path.Combine(app.Environment.ContentRootPath, avatarSettings.StoragePath));
+Directory.CreateDirectory(avatarDirectory);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(avatarDirectory),
+    RequestPath = avatarSettings.RequestPath
+});
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

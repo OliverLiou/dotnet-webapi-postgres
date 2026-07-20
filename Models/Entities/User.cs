@@ -14,6 +14,11 @@ namespace DotnetWebapiPostgres.Models.Entities
         public DateTime? LastLoginAt { get; set; } = null;
 
         public bool IsActive { get; set; } = true;
+
+        /// <summary>
+        /// 大頭貼相對路徑 (如 /avatars/{userId}_{timestamp}.webp)
+        /// </summary>
+        public string? AvatarUrl { get; set; } = null;
     }
 
     /// <summary>
