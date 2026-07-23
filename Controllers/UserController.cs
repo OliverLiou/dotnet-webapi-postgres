@@ -8,12 +8,15 @@ using AutoMapper;
 using DotnetWebapiPostgres.DTOs.Requests.User;
 using DotnetWebapiPostgres.DTOs.Responses;
 using DotnetWebapiPostgres.DTOs.Responses.Data;
+using DotnetWebapiPostgres.DTOs.Responses.User;
 using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Models.Entities;
 using DotnetWebapiPostgres.Models.EntityLogs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Swashbuckle.AspNetCore.Annotations;
 
 namespace DotnetWebapiPostgres.Controllers
@@ -24,22 +27,27 @@ namespace DotnetWebapiPostgres.Controllers
     public class UserController(
         IMapper mapper,
         IUserService userService,
-        IRepositoryService<User, UserLog> userRepositoryService) : ControllerBase
+        IRepositoryService<User, UserLog> userRepositoryService,
+        RoleManager<Role> roleManager,
+        IAuthService authService,
+        ILogger<UserController> logger) : ControllerBase
     {
         private readonly IRepositoryService<User, UserLog> _userRepositoryService = userRepositoryService;
         private readonly IMapper _mapper = mapper;
         private readonly IUserService _userService = userService;
+        private readonly RoleManager<Role> _roleManager = roleManager;
+        private readonly IAuthService _authService = authService;
+        private readonly ILogger<UserController> _logger = logger;
 
         [HttpGet("FindUsers/{currentPage}/{pageSize}")]
         [SwaggerOperation(Description = "分頁查詢使用者資料")]
-        public async Task<ActionResult<PagedResult<UserResponse>>> FindUsers(int currentPage, int pageSize, string? querySearch)
+        public async Task<ActionResult<PagedResult<UserInfoDto>>> FindUsers(int currentPage, int pageSize, string? querySearch)
         {
             var sortColumns = new List<(string PropertyName, bool IsAscending)> { ("CreatedAt", false) };
-            Expression<Func<User, bool>>? predicate = u => u.IsActive; // 只查詢 isActive 為 true 的使用者
-            var (items, totalCount) = await _userRepositoryService.FindDataAsync(currentPage, pageSize, querySearch, predicate, sortColumns);
+            var (items, totalCount) = await _userRepositoryService.FindDataAsync(currentPage, pageSize, querySearch, null, sortColumns);
 
-            var userList = _mapper.Map<List<UserResponse>>(items);
-            var pagedResult = new PagedResult<UserResponse>(userList, totalCount);
+            var userList = _mapper.Map<List<UserInfoDto>>(items);
+            var pagedResult = new PagedResult<UserInfoDto>(userList, totalCount);
             return Ok(pagedResult);
         }
 
@@ -101,6 +109,69 @@ namespace DotnetWebapiPostgres.Controllers
             {
                 return BadRequest(new ErrorResponse { Message = ex.Message });
             }
+        }
+
+        [HttpGet("GetRoles")]
+        [SwaggerOperation(Description = "取得所有角色資料")]
+        public async Task<ActionResult<List<RoleResponse>>> GetRoles()
+        {
+            var roles = await _roleManager.Roles
+                .Select(r => new RoleResponse
+                {
+                    Id = r.Id,
+                    RoleDesc = r.RoleDesc
+                })
+                .ToListAsync();
+
+            return Ok(roles);
+        }
+
+        /// <summary>
+        /// 取得使用者個人資料，包含姓名、Email、角色等資訊
+        /// </summary>
+        [HttpGet("UserProfile")]
+        [SwaggerOperation(Description = "取得當前登入使用者的個人資料")]
+        public async Task<ActionResult<UserInfoDto>> UserProfile()
+        {
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                _logger.LogWarning("UserProfile 無法從 token 取得使用者識別");
+                return Unauthorized(new ErrorResponse { Message = "認證失敗" });
+            }
+
+            var user = await _authService.GetUserByIdAsync(userId);
+
+            if (user == null)
+            {
+                _logger.LogWarning("UserProfile 查無使用者: {UserId}", userId);
+                return NotFound(new ErrorResponse { Message = "查無使用者" });
+            }
+
+            var roleNames = await _authService.GetUserRoleNamesAsync(user);
+
+            // DB 中 AvatarUrl 為相對路徑 (如 /avatars/xxx.webp)，需以當前請求的 Scheme+Host 動態組合為完整 URL
+            string? fullAvatarUrl = null;
+            if (!string.IsNullOrWhiteSpace(user.AvatarUrl))
+            {
+                var baseUrl = $"{Request.Scheme}://{Request.Host}";
+                fullAvatarUrl = $"{baseUrl}{user.AvatarUrl}";
+            }
+
+            var userInfo = new UserInfoDto
+            {
+                Id = user.Id,
+                UserName = user.UserName ?? string.Empty,
+                EmployeeName = user.EmployeeName ?? string.Empty,
+                Email = user.Email ?? string.Empty,
+                AvatarUrl = fullAvatarUrl,
+                PhoneNumber = user.PhoneNumber,
+                IsActive = user.IsActive,
+                RoleNames = [.. roleNames]
+            };
+
+            return Ok(userInfo);
         }
 
         /// <summary>
