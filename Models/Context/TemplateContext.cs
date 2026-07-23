@@ -56,21 +56,57 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
             IsActive = true,
             CreatedAt = new DateTime(2026, 6, 22, 0, 0, 0, DateTimeKind.Utc), //避免被 EF Core 自動更新為當前時間
             LastLoginAt = null,
-            PasswordHash = "AQAAAAIAAYagAAAAEGr3QbCm8Ad2r3N6jnkqkGYHrwroC3m3DIxpzRqa+9X92bcmb2S6S1gIdWzhYvXgpQ==" // 使用 BCrypt 加密的預設密碼 "Admin123!"
+            PasswordHash = "AQAAAAIAAYagAAAAEGr3QbCm8Ad2r3N6jnkqkGYHrwroC3m3DIxpzRqa+9X92bcmb2S6S1gIdWzhYvXgpQ==" //預設密碼 "Admin123!"
         };
 
         builder.Entity<User>().HasData(adminUser);
 
-        // 3. Seed UserRole (Assign Admin role to admin user)
+        // 3. Seed 49 test users so the total number of seeded users is 50. //預設密碼 "TestUser321!"
+        const string testPasswordHash = "AQAAAAIAAYagAAAAEIwA8cMNuEFYDSy4/7EylKm1rWfWfgi4IVc8YsDh7ZtB9ULuO2U6bhQyAC803SVPKA==";
+        var seededUsers = new List<User>();
+        var seededUserRoles = new List<IdentityUserRole<string>>();
+
+        for (var index = 1; index <= 49; index++)
+        {
+            var userId = $"00000000-0000-0000-0000-{index:D12}";
+            var userName = $"testuser{index:D2}";
+            var normalizedUserName = userName.ToUpperInvariant();
+
+            seededUsers.Add(new User
+            {
+                Id = userId,
+                UserName = userName,
+                NormalizedUserName = normalizedUserName,
+                Email = $"{userName}@example.com",
+                NormalizedEmail = $"{normalizedUserName}@EXAMPLE.COM",
+                EmailConfirmed = true,
+                SecurityStamp = $"00000000-0000-0000-0000-{(100 + index):D12}",
+                ConcurrencyStamp = userId,
+                EmployeeName = $"Test User {index:D2}",
+                IsActive = true,
+                CreatedAt = new DateTime(2026, 6, 22, 0, 0, 0, DateTimeKind.Utc).AddMinutes(index),
+                LastLoginAt = null,
+                AvatarUrl = null,
+                PasswordHash = testPasswordHash
+            });
+
+            seededUserRoles.Add(new IdentityUserRole<string>
+            {
+                UserId = userId,
+                RoleId = userRoleId
+            });
+        }
+
+        builder.Entity<User>().HasData(seededUsers);
+
+        // 4. Seed UserRole (Assign User role to each test user)
         builder.Entity<IdentityUserRole<string>>().HasData(new IdentityUserRole<string>
         {
             UserId = adminUserId,
             RoleId = adminRoleId
         });
 
-        
+        builder.Entity<IdentityUserRole<string>>().HasData(seededUserRoles);
 
     }
 }
-
-

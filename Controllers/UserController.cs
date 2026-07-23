@@ -150,26 +150,8 @@ namespace DotnetWebapiPostgres.Controllers
             }
 
             var roleNames = await _authService.GetUserRoleNamesAsync(user);
-
-            // DB 中 AvatarUrl 為相對路徑 (如 /avatars/xxx.webp)，需以當前請求的 Scheme+Host 動態組合為完整 URL
-            string? fullAvatarUrl = null;
-            if (!string.IsNullOrWhiteSpace(user.AvatarUrl))
-            {
-                var baseUrl = $"{Request.Scheme}://{Request.Host}";
-                fullAvatarUrl = $"{baseUrl}{user.AvatarUrl}";
-            }
-
-            var userInfo = new UserInfoDto
-            {
-                Id = user.Id,
-                UserName = user.UserName ?? string.Empty,
-                EmployeeName = user.EmployeeName ?? string.Empty,
-                Email = user.Email ?? string.Empty,
-                AvatarUrl = fullAvatarUrl,
-                PhoneNumber = user.PhoneNumber,
-                IsActive = user.IsActive,
-                RoleNames = [.. roleNames]
-            };
+            var userInfo = _mapper.Map<UserInfoDto>(user);
+            userInfo.RoleNames = [.. roleNames];
 
             return Ok(userInfo);
         }

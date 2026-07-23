@@ -8,6 +8,7 @@ using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Settings;
 using DotnetWebapiPostgres.Services;
 using DotnetWebapiPostgres.Middlewares;
+using DotnetWebapiPostgres.Resolvers;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -74,6 +75,9 @@ builder.Services.AddControllers()
 builder.Services.AddScoped(typeof(IRepositoryService<,>), typeof(RepositoryService<,>));
 builder.Services.AddScoped<ILogicService, LogicService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IAvatarUrlBuilder, AvatarUrlBuilder>();
+builder.Services.AddTransient<AvatarUrlResolver>();
+builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IAuthService, AuthService>();

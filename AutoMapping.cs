@@ -1,8 +1,10 @@
 using AutoMapper;
 using DotnetWebapiPostgres.DTOs.Requests.Data;
 using DotnetWebapiPostgres.DTOs.Responses.Data;
+using DotnetWebapiPostgres.DTOs.Responses.User;
 using DotnetWebapiPostgres.Models.Entities;
 using DotnetWebapiPostgres.Models.EntityLogs;
+using DotnetWebapiPostgres.Resolvers;
 
 namespace DotnetWebapiPostgres
 {
@@ -13,7 +15,11 @@ namespace DotnetWebapiPostgres
             #region  --Model--
             CreateMap<Table1Request, Table1>();
             CreateMap<Table1, Table1Response>();
-            CreateMap<User, UserResponse>();
+            CreateMap<User, UserInfoDto>()
+                .ForMember(
+                    destination => destination.AvatarUrl,
+                    options => options.MapFrom<AvatarUrlResolver>());
+
             // CreateMap<, >().ReverseMap();
             #endregion
 
