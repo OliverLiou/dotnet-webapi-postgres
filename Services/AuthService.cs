@@ -231,7 +231,11 @@ namespace DotnetWebapiPostgres.Services
 
         public async Task<User?> GetUserByIdAsync(string userId) => await _userManager.FindByIdAsync(userId);
 
-        public async Task<IList<string>> GetUserRoleNamesAsync(User user) => await _userManager.GetRolesAsync(user);
+        public async Task<User?> GetUserWithRolesByIdAsync(string userId) =>
+            await _context.Users
+                .AsNoTracking()
+                .Include(user => user.Roles)
+                .FirstOrDefaultAsync(user => user.Id == userId);
 
         /// <summary>
         /// 驗證一般登入的帳號與密碼雜湊

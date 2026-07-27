@@ -15,10 +15,18 @@ namespace DotnetWebapiPostgres
             #region  --Model--
             CreateMap<Table1Request, Table1>();
             CreateMap<Table1, Table1Response>();
+            CreateMap<Role, RoleResponse>();
             CreateMap<User, UserInfoDto>()
                 .ForMember(
+                    destination => destination.RoleDescs,
+                    options => options.MapFrom(source => source.Roles.Select(role => role.RoleDesc)))
+                .ForMember(
                     destination => destination.AvatarUrl,
-                    options => options.MapFrom<AvatarUrlResolver>());
+                    options => options.MapFrom<AvatarUrlResolver<UserInfoDto>>());
+            CreateMap<User, UserListItemDto>()
+                .ForMember(
+                    destination => destination.AvatarUrl,
+                    options => options.MapFrom<AvatarUrlResolver<UserListItemDto>>());
 
             // CreateMap<, >().ReverseMap();
             #endregion

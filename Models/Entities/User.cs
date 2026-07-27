@@ -30,7 +30,11 @@ namespace DotnetWebapiPostgres.Models.Entities
         /// 員工名稱
         /// </summary>
         public string? EmployeeName { get; set; } = null;
+
+        /// <summary>
+        /// 使用者擁有的角色
+        /// </summary>
+        public ICollection<Role> Roles { get; set; } = [];
     }
 }
-
 

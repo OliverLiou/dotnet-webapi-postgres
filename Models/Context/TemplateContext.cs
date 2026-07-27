@@ -32,6 +32,19 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
         builder.Entity<IdentityRoleClaim<string>>().ToTable("RoleClaim");
         builder.Entity<IdentityUserRole<string>>().ToTable("UserRole");
 
+        builder.Entity<User>()
+            .HasMany(user => user.Roles)
+            .WithMany()
+            .UsingEntity<IdentityUserRole<string>>(
+                userRole => userRole
+                    .HasOne<Role>()
+                    .WithMany()
+                    .HasForeignKey(item => item.RoleId),
+                userRole => userRole
+                    .HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(item => item.UserId));
+
         // 1. Seed Roles (Admin and User)
         var adminRoleId = "f32f3f98-e6b0-4de2-841d-926c04f14e30";
         var userRoleId = "8d2f33c3-3051-4e78-9ccf-8b9f71c4c1a5";

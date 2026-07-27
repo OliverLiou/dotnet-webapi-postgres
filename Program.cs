@@ -76,7 +76,7 @@ builder.Services.AddScoped(typeof(IRepositoryService<,>), typeof(RepositoryServi
 builder.Services.AddScoped<ILogicService, LogicService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAvatarUrlBuilder, AvatarUrlBuilder>();
-builder.Services.AddTransient<AvatarUrlResolver>();
+builder.Services.AddTransient(typeof(AvatarUrlResolver<>));
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddScoped<IJwtService, JwtService>();

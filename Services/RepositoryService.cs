@@ -261,7 +261,13 @@ namespace DotnetWebapiPostgres.Services
 
         public async Task<List<T>> GetAllDataAsync() => await _context.Set<T>().AsNoTracking().ToListAsync();
 
-        public async Task<(List<T>, int)> FindDataAsync(int currentPage, int pageSize, string? querySearch, Expression<Func<T, bool>>? predicate, List<(string, bool)> sortColumns)
+        public async Task<(List<T>, int)> FindDataAsync(
+            int currentPage,
+            int pageSize,
+            string? querySearch,
+            Expression<Func<T, bool>>? predicate,
+            List<(string, bool)> sortColumns,
+            params Expression<Func<T, object>>[] includes)
         {
             var items = _context.Set<T>().AsNoTracking().AsQueryable();
 
@@ -271,6 +277,11 @@ namespace DotnetWebapiPostgres.Services
             items = ApplyKeywordSearch(items, querySearch);
 
             var total = await items.CountAsync();
+
+            foreach (var include in includes)
+            {
+                items = items.Include(include);
+            }
 
             if (sortColumns.Count > 0)
             {

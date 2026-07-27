@@ -40,8 +40,8 @@ namespace DotnetWebapiPostgres.Interfaces
         /// </summary>
         Task<(List<T>, int)> FindDataAsync(int currentPage, int pageSize, string? querySearch,
                                            Expression<Func<T, bool>>? predicate,
-                                           List<(string, bool)> sortColumns);
+                                           List<(string, bool)> sortColumns,
+                                           params Expression<Func<T, object>>[] includes);
     }
 }
-
 

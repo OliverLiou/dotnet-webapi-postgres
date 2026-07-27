@@ -1,18 +1,17 @@
 using AutoMapper;
-using DotnetWebapiPostgres.DTOs.Responses.User;
 using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Models.Entities;
 
 namespace DotnetWebapiPostgres.Resolvers
 {
-    public sealed class AvatarUrlResolver(IAvatarUrlBuilder avatarUrlBuilder)
-        : IValueResolver<User, UserInfoDto, string?>
+    public sealed class AvatarUrlResolver<TDestination>(IAvatarUrlBuilder avatarUrlBuilder)
+        : IValueResolver<User, TDestination, string?>
     {
         private readonly IAvatarUrlBuilder _avatarUrlBuilder = avatarUrlBuilder;
 
         public string? Resolve(
             User source,
-            UserInfoDto destination,
+            TDestination destination,
             string? destinationMember,
             ResolutionContext context)
         {

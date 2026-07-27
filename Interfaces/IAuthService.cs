@@ -10,8 +10,7 @@ namespace DotnetWebapiPostgres.Interfaces
         Task<(bool IsSuccess, User? User)> PasswordAuthenticateAsync(string username, string password);
         Task<User?> GetUserByUserNameAsync(string userName);
         Task<User?> GetUserByIdAsync(string userId);
-        Task<IList<string>> GetUserRoleNamesAsync(User user);
+        Task<User?> GetUserWithRolesByIdAsync(string userId);
     }
 }
-
 

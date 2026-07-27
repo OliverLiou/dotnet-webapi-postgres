@@ -41,13 +41,19 @@ namespace DotnetWebapiPostgres.Controllers
 
         [HttpGet("FindUsers/{currentPage}/{pageSize}")]
         [SwaggerOperation(Description = "分頁查詢使用者資料")]
-        public async Task<ActionResult<PagedResult<UserInfoDto>>> FindUsers(int currentPage, int pageSize, string? querySearch)
+        public async Task<ActionResult<PagedResult<UserListItemDto>>> FindUsers(int currentPage, int pageSize, string? querySearch)
         {
             var sortColumns = new List<(string PropertyName, bool IsAscending)> { ("CreatedAt", false) };
-            var (items, totalCount) = await _userRepositoryService.FindDataAsync(currentPage, pageSize, querySearch, null, sortColumns);
+            var (items, totalCount) = await _userRepositoryService.FindDataAsync(
+                currentPage,
+                pageSize,
+                querySearch,
+                null,
+                sortColumns,
+                user => user.Roles);
 
-            var userList = _mapper.Map<List<UserInfoDto>>(items);
-            var pagedResult = new PagedResult<UserInfoDto>(userList, totalCount);
+            var userList = _mapper.Map<List<UserListItemDto>>(items);
+            var pagedResult = new PagedResult<UserListItemDto>(userList, totalCount);
             return Ok(pagedResult);
         }
 
@@ -141,7 +147,7 @@ namespace DotnetWebapiPostgres.Controllers
                 return Unauthorized(new ErrorResponse { Message = "認證失敗" });
             }
 
-            var user = await _authService.GetUserByIdAsync(userId);
+            var user = await _authService.GetUserWithRolesByIdAsync(userId);
 
             if (user == null)
             {
@@ -149,9 +155,7 @@ namespace DotnetWebapiPostgres.Controllers
                 return NotFound(new ErrorResponse { Message = "查無使用者" });
             }
 
-            var roleNames = await _authService.GetUserRoleNamesAsync(user);
             var userInfo = _mapper.Map<UserInfoDto>(user);
-            userInfo.RoleNames = [.. roleNames];
 
             return Ok(userInfo);
         }
