@@ -12,8 +12,8 @@ namespace DotnetWebapiPostgres.DTOs.Responses.User
         public string? AvatarUrl { get; set; }
         public string? PhoneNumber { get; set; }
         public bool IsActive { get; set; }
-        public string CreatedAt { get; set; } = string.Empty;
-        public string? LastLoginAt { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
+        public DateTimeOffset? LastLoginAt { get; set; }
         public RoleResponse[] Roles { get; set; } = [];
     }
 }
