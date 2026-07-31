@@ -21,9 +21,9 @@ namespace DotnetWebapiPostgres.Interfaces
         Task<User> CreateOrUpdateUserOnLoginAsync(string userName, AdUserInfoDto adUserInfo, string systemUserName);
 
         /// <summary>
-        /// 更新使用者基本資料
+        /// 更新目前登入使用者的個人資料
         /// </summary>
-        Task UpdateUserAsync(string userId, UpdateUserRequest request, string editorName);
+        Task UpdateMyProfileAsync(string userId, UpdateMyProfileRequest request, string editorName);
 
         /// <summary>
         /// 上傳使用者大頭使用者大頭貼，轉檔為 WebP 並儲存，回傳相對路徑
@@ -31,9 +31,9 @@ namespace DotnetWebapiPostgres.Interfaces
         Task<string> UploadAvatarAsync(string userId, IFormFile file, string editorName);
 
         /// <summary>
-        /// 更新使用者角色權限
+        /// 管理員更新使用者基本資料與角色權限
         /// </summary>
-        Task UpdateUserRolesAsync(string userId, List<string> roles, string editorName);
+        Task UpdateUserByAdminAsync(string userId, AdminUpdateUserRequest request, string editorName);
 
         /// <summary>
         /// 更新使用者最後登入時間

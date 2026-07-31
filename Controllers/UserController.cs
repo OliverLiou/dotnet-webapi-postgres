@@ -57,14 +57,21 @@ namespace DotnetWebapiPostgres.Controllers
             return Ok(pagedResult);
         }
 
-        [HttpPut("UpdateUser/{userId}")]
-        [SwaggerOperation(Description = "更新使用者基本資料")]
-        public async Task<IActionResult> UpdateUser(string userId, [FromBody] UpdateUserRequest request)
+        [HttpPut("~/api/users/me")]
+        [SwaggerOperation(Description = "更新目前登入使用者的個人資料")]
+        public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateMyProfileRequest request)
         {
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                _logger.LogWarning("UpdateMyProfile 無法從 token 取得使用者識別");
+                return Unauthorized(new ErrorResponse { Message = "認證失敗" });
+            }
+
             try
             {
                 var editorName = GetCurrentUserNameFromToken();
-                await _userService.UpdateUserAsync(userId, request, editorName);
+                await _userService.UpdateMyProfileAsync(userId, request, editorName);
                 return Ok();
             }
             catch (KeyNotFoundException ex)
@@ -73,24 +80,24 @@ namespace DotnetWebapiPostgres.Controllers
             }
         }
 
-        [HttpPut("UpdateUserRoles/{userId}")]
-        [SwaggerOperation(Description = "更新使用者角色權限 (僅限 Admin)")]
-        [Authorize(Roles = "Admin")] // 限制只有 Admin 角色可以調用此 API
-        public async Task<IActionResult> UpdateUserRoles(string userId, [FromBody] UpdateUserRolesRequest request)
+        [HttpPut("~/api/admin/users/{userId}")]
+        [SwaggerOperation(Description = "管理員更新使用者基本資料與角色權限")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateUserByAdmin(string userId, [FromBody] AdminUpdateUserRequest request)
         {
             try
             {
                 var editorName = GetCurrentUserNameFromToken();
-                await _userService.UpdateUserRolesAsync(userId, request.Roles, editorName);
+                await _userService.UpdateUserByAdminAsync(userId, request, editorName);
                 return Ok();
             }
             catch (KeyNotFoundException ex)
             {
                 return NotFound(new ErrorResponse { Message = ex.Message });
             }
-            catch (Exception)
+            catch (ArgumentException ex)
             {
-                return BadRequest(new ErrorResponse { Message = "更新角色權限時發生錯誤" });
+                return BadRequest(new ErrorResponse { Message = ex.Message });
             }
         }
 

@@ -80,17 +80,15 @@ namespace DotnetWebapiPostgres.Services
         }
 
         /// <summary>
-        /// 更新使用者基本資料
+        /// 更新目前登入使用者的個人資料
         /// </summary>
-        public async Task UpdateUserAsync(string userId, UpdateUserRequest request, string editorName)
+        public async Task UpdateMyProfileAsync(string userId, UpdateMyProfileRequest request, string editorName)
         {
             var user = await _userRepository.GetDataWithIdAsync([userId])
                 ?? throw new KeyNotFoundException("查無此使用者");
 
             user.EmployeeName = request.EmployeeName;
-            user.Email = request.Email;
             user.PhoneNumber = request.PhoneNumber;
-            user.IsActive = request.IsActive;
 
             await _userRepository.SaveSingleDataAsync(user, editorName);
         }
@@ -156,39 +154,73 @@ namespace DotnetWebapiPostgres.Services
         }
 
         /// <summary>
-        /// 更新使用者角色權限 (使用 RepositoryService 進行 Delete 與 Save Multiple 實作，並使用 Transaction 保證原子性)
+        /// 管理員更新使用者基本資料與角色權限
         /// </summary>
-        public async Task UpdateUserRolesAsync(string userId, List<string> roles, string editorName)
+        public async Task UpdateUserByAdminAsync(string userId, AdminUpdateUserRequest request, string editorName)
         {
-            var user = await _userManager.FindByIdAsync(userId)
+            var user = await _userRepository.GetDataWithIdAsync([userId])
                 ?? throw new KeyNotFoundException("查無此使用者");
 
-            var currentRoles = await _userManager.GetRolesAsync(user);
-            var rolesToAddNames = roles.Except(currentRoles).ToList();
-            var rolesToRemoveNames = currentRoles.Except(roles).ToList();
+            if (request.Roles.Any(string.IsNullOrWhiteSpace))
+            {
+                throw new ArgumentException("角色名稱不可為空");
+            }
 
-            // 1. 使用 Union() 聯集所有待處理的角色名稱，並在單次資料庫請求中查出所有對應的角色實體
-            var allRequiredRoleNames = rolesToAddNames.Union(rolesToRemoveNames).ToList();
+            var requestedRoles = request.Roles
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var currentRoles = await _userManager.GetRolesAsync(user);
+            var allRequiredRoleNames = requestedRoles
+                .Union(currentRoles, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var normalizedRoleNames = allRequiredRoleNames
+                .Select(_roleManager.NormalizeKey)
+                .Where(name => name != null)
+                .ToList();
             var rolesInDb = await _roleManager.Roles
-                .Where(r => allRequiredRoleNames.Contains(r.Name!))
+                .Where(role => role.NormalizedName != null && normalizedRoleNames.Contains(role.NormalizedName))
                 .ToListAsync();
 
-            var roleMap = rolesInDb.ToDictionary(r => r.Name!, r => r.Id);
+            var roleMap = rolesInDb.ToDictionary(
+                role => role.Name!,
+                role => role.Id,
+                StringComparer.OrdinalIgnoreCase);
+            var invalidRoles = requestedRoles
+                .Where(roleName => !roleMap.ContainsKey(roleName))
+                .ToList();
+
+            if (invalidRoles.Count > 0)
+            {
+                throw new ArgumentException($"找不到角色: {string.Join(", ", invalidRoles)}");
+            }
+
+            var rolesToAddNames = requestedRoles
+                .Except(currentRoles, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var rolesToRemoveNames = currentRoles
+                .Except(requestedRoles, StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // 2. 刪除角色：使用 DeleteSingleDataAsync
+                user.EmployeeName = request.EmployeeName;
+                user.Email = request.Email;
+                user.NormalizedEmail = request.Email == null
+                    ? null
+                    : _userManager.NormalizeEmail(request.Email);
+                user.PhoneNumber = request.PhoneNumber;
+                user.IsActive = request.IsActive;
+                await _userRepository.SaveSingleDataAsync(user, editorName);
+
                 foreach (var name in rolesToRemoveNames)
                 {
                     if (roleMap.TryGetValue(name, out var roleId))
                     {
-                        // 刪除關聯，主鍵為 [UserId, RoleId]
                         await _userRoleRepository.DeleteSingleDataAsync([userId, roleId], editorName);
                     }
                 }
 
-                // 3. 新增角色：使用 SaveMultipleDataAsync
                 var userRolesToAdd = new List<IdentityUserRole<string>>();
                 foreach (var name in rolesToAddNames)
                 {
@@ -209,7 +241,6 @@ namespace DotnetWebapiPostgres.Services
 
                 await transaction.CommitAsync();
 
-                // 成功寫入資料庫後，清除該使用者在 Memory Cache 中的角色快取
                 if (!string.IsNullOrEmpty(user.UserName))
                 {
                     string cacheKey = $"UserRoles_{user.UserName.ToUpper()}";
