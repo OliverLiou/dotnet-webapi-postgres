@@ -15,7 +15,10 @@ namespace DotnetWebapiPostgres
             #region  --Model--
             CreateMap<Table1Request, Table1>();
             CreateMap<Table1, Table1Response>();
-            CreateMap<Role, RoleResponse>();
+            CreateMap<Role, RoleResponse>()
+                .ForMember(
+                    destination => destination.RoleName,
+                    options => options.MapFrom(source => source.Name));
             CreateMap<User, UserInfoDto>()
                 .ForMember(
                     destination => destination.RoleDescs,

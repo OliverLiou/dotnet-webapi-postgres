@@ -36,6 +36,11 @@ namespace DotnetWebapiPostgres.Interfaces
         Task UpdateUserByAdminAsync(string userId, AdminUpdateUserRequest request, string editorName);
 
         /// <summary>
+        /// 管理員建立本機使用者並指派角色
+        /// </summary>
+        Task<string> CreateUserByAdminAsync(CreateUserByAdminRequest request, string editorName);
+
+        /// <summary>
         /// 更新使用者最後登入時間
         /// </summary>
         Task UpdateLastLoginTimeAsync(User user, string systemUserName);

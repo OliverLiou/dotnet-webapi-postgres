@@ -9,6 +9,7 @@ using DotnetWebapiPostgres.Settings;
 using DotnetWebapiPostgres.Services;
 using DotnetWebapiPostgres.Middlewares;
 using DotnetWebapiPostgres.Resolvers;
+using DotnetWebapiPostgres.Validation;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +41,17 @@ if (string.IsNullOrWhiteSpace(jwtSettings.Issuer))
 if (string.IsNullOrWhiteSpace(jwtSettings.Audience))
     throw new InvalidOperationException("JwtSettings:Audience is required.");
 
-builder.Services.AddIdentity<User, Role>().AddEntityFrameworkStores<TemplateContext>();
+builder.Services
+    .AddIdentity<User, Role>(options =>
+    {
+        options.Password.RequiredLength = PasswordPolicy.MinimumLength;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+    })
+    .AddPasswordValidator<UserPasswordValidator>()
+    .AddEntityFrameworkStores<TemplateContext>();
 
 builder.Services.AddDbContext<TemplateContext>(options => options.UseNpgsql(connectionString));
 

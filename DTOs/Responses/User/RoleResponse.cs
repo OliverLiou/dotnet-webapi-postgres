@@ -5,7 +5,7 @@ namespace DotnetWebapiPostgres.DTOs.Responses.User
     /// </summary>
     public class RoleResponse
     {
-        public required string Id { get; set; }
+        public required string RoleName { get; set; }
         public required string RoleDesc { get; set; }
     }
 }

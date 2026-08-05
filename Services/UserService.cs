@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using AutoMapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,8 @@ namespace DotnetWebapiPostgres.Services
         RoleManager<Role> roleManager,
         IRepositoryService<IdentityUserRole<string>, UserRoleLog> userRoleRepository,
         TemplateContext context,
+        IMapper mapper,
+        IConfiguration configuration,
         IMemoryCache memoryCache,
         IOptions<AvatarSettings> avatarOptions) : IUserService
     {
@@ -39,6 +42,9 @@ namespace DotnetWebapiPostgres.Services
         private readonly RoleManager<Role> _roleManager = roleManager;
         private readonly IRepositoryService<IdentityUserRole<string>, UserRoleLog> _userRoleRepository = userRoleRepository;
         private readonly TemplateContext _context = context;
+        private readonly IMapper _mapper = mapper;
+        private readonly string _createMethodName = configuration["MethodName:Create"]
+            ?? throw new InvalidOperationException("MethodName:Create configuration is required.");
         private readonly IMemoryCache _cache = memoryCache;
         private readonly AvatarSettings _avatarSettings = avatarOptions.Value;
 
@@ -154,6 +160,90 @@ namespace DotnetWebapiPostgres.Services
         }
 
         /// <summary>
+        /// 管理員建立本機使用者並指派角色
+        /// </summary>
+        public async Task<string> CreateUserByAdminAsync(CreateUserByAdminRequest request, string editorName)
+        {
+            if (string.IsNullOrWhiteSpace(request.UserName))
+            {
+                throw new ArgumentException("帳號不可為空");
+            }
+
+            if (!string.Equals(request.Password, request.PasswordConfirm, StringComparison.Ordinal))
+            {
+                throw new ArgumentException("密碼與確認密碼不一致");
+            }
+
+            var userName = request.UserName.Trim();
+            if (await _userManager.FindByNameAsync(userName) != null)
+            {
+                throw new ArgumentException($"帳號 {userName} 已存在");
+            }
+
+            var email = request.Email?.Trim();
+            var normalizedEmail = email == null
+                ? null
+                : _userManager.NormalizeEmail(email);
+
+            if (normalizedEmail != null
+                && await _userManager.Users.AnyAsync(user => user.NormalizedEmail == normalizedEmail))
+            {
+                throw new ArgumentException($"Email {email} 已被使用");
+            }
+
+            var requestedRoles = NormalizeRequestedRoles(request.Roles, requireAtLeastOne: true);
+            var roleMap = await GetRoleMapAsync(requestedRoles);
+            var user = new User
+            {
+                UserName = userName,
+                EmployeeName = request.EmployeeName,
+                Email = email,
+                PhoneNumber = request.PhoneNumber,
+                IsActive = request.IsActive,
+                CreatedAt = DateTime.UtcNow,
+                LastLoginAt = null
+            };
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var createResult = await _userManager.CreateAsync(user, request.Password);
+                if (!createResult.Succeeded)
+                {
+                    var errorMessage = string.Join(
+                        "；",
+                        createResult.Errors
+                            .Select(error => error.Description)
+                            .Distinct());
+                    throw new ArgumentException(errorMessage);
+                }
+
+                var userLog = _mapper.Map<UserLog>(user);
+                userLog.Method = _createMethodName;
+                userLog.ExecuteTime = DateTime.UtcNow;
+                userLog.EditorName = editorName;
+                await _context.UserLog.AddAsync(userLog);
+
+                var userRoles = requestedRoles
+                    .Select(roleName => new IdentityUserRole<string>
+                    {
+                        UserId = user.Id,
+                        RoleId = roleMap[roleName]
+                    })
+                    .ToList();
+                await _userRoleRepository.SaveMultipleDataAsync(userRoles, editorName);
+
+                await transaction.CommitAsync();
+                return user.Id;
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+        /// <summary>
         /// 管理員更新使用者基本資料與角色權限
         /// </summary>
         public async Task UpdateUserByAdminAsync(string userId, AdminUpdateUserRequest request, string editorName)
@@ -161,38 +251,12 @@ namespace DotnetWebapiPostgres.Services
             var user = await _userRepository.GetDataWithIdAsync([userId])
                 ?? throw new KeyNotFoundException("查無此使用者");
 
-            if (request.Roles.Any(string.IsNullOrWhiteSpace))
-            {
-                throw new ArgumentException("角色名稱不可為空");
-            }
-
-            var requestedRoles = request.Roles
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            var requestedRoles = NormalizeRequestedRoles(request.Roles, requireAtLeastOne: false);
             var currentRoles = await _userManager.GetRolesAsync(user);
             var allRequiredRoleNames = requestedRoles
                 .Union(currentRoles, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            var normalizedRoleNames = allRequiredRoleNames
-                .Select(_roleManager.NormalizeKey)
-                .Where(name => name != null)
-                .ToList();
-            var rolesInDb = await _roleManager.Roles
-                .Where(role => role.NormalizedName != null && normalizedRoleNames.Contains(role.NormalizedName))
-                .ToListAsync();
-
-            var roleMap = rolesInDb.ToDictionary(
-                role => role.Name!,
-                role => role.Id,
-                StringComparer.OrdinalIgnoreCase);
-            var invalidRoles = requestedRoles
-                .Where(roleName => !roleMap.ContainsKey(roleName))
-                .ToList();
-
-            if (invalidRoles.Count > 0)
-            {
-                throw new ArgumentException($"找不到角色: {string.Join(", ", invalidRoles)}");
-            }
+            var roleMap = await GetRoleMapAsync(allRequiredRoleNames);
 
             var rolesToAddNames = requestedRoles
                 .Except(currentRoles, StringComparer.OrdinalIgnoreCase)
@@ -252,6 +316,61 @@ namespace DotnetWebapiPostgres.Services
                 await transaction.RollbackAsync();
                 throw;
             }
+        }
+
+        private static List<string> NormalizeRequestedRoles(List<string>? roles, bool requireAtLeastOne)
+        {
+            if (roles == null)
+            {
+                throw new ArgumentException("角色清單為必填欄位");
+            }
+
+            if (roles.Any(string.IsNullOrWhiteSpace))
+            {
+                throw new ArgumentException("角色名稱不可為空");
+            }
+
+            var normalizedRoles = roles
+                .Select(role => role.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (requireAtLeastOne && normalizedRoles.Count == 0)
+            {
+                throw new ArgumentException("建立使用者時至少須指定一個角色");
+            }
+
+            return normalizedRoles;
+        }
+
+        private async Task<Dictionary<string, string>> GetRoleMapAsync(IReadOnlyCollection<string> roleNames)
+        {
+            if (roleNames.Count == 0)
+            {
+                return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            }
+
+            var normalizedRoleNames = roleNames
+                .Select(_roleManager.NormalizeKey)
+                .Where(name => name != null)
+                .ToList();
+            var rolesInDb = await _roleManager.Roles
+                .Where(role => normalizedRoleNames.Contains(role.NormalizedName))
+                .ToListAsync();
+            var roleMap = rolesInDb.ToDictionary(
+                role => role.Name,
+                role => role.Id,
+                StringComparer.OrdinalIgnoreCase);
+            var invalidRoles = roleNames
+                .Where(roleName => !roleMap.ContainsKey(roleName))
+                .ToList();
+
+            if (invalidRoles.Count > 0)
+            {
+                throw new ArgumentException($"找不到角色: {string.Join(", ", invalidRoles)}");
+            }
+
+            return roleMap;
         }
 
         /// <summary>

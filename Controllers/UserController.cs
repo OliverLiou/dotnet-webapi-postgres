@@ -57,7 +57,7 @@ namespace DotnetWebapiPostgres.Controllers
             return Ok(pagedResult);
         }
 
-        [HttpPut("~/api/users/me")]
+        [HttpPut("UpdateMyProfile")]
         [SwaggerOperation(Description = "更新目前登入使用者的個人資料")]
         public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateMyProfileRequest request)
         {
@@ -80,7 +80,27 @@ namespace DotnetWebapiPostgres.Controllers
             }
         }
 
-        [HttpPut("~/api/admin/users/{userId}")]
+        /// <summary>
+        /// 管理員建立本機使用者並指派角色
+        /// </summary>
+        [HttpPost("CreateUserByAdmin")]
+        [SwaggerOperation(Description = "管理員建立本機使用者並指派角色")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> CreateUserByAdmin([FromBody] CreateUserByAdminRequest request)
+        {
+            try
+            {
+                var editorName = GetCurrentUserNameFromToken();
+                var userId = await _userService.CreateUserByAdminAsync(request, editorName);
+                return StatusCode(StatusCodes.Status201Created, new { UserId = userId });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new ErrorResponse { Message = ex.Message });
+            }
+        }
+
+        [HttpPut("UpdateUserByAdmin/{userId}")]
         [SwaggerOperation(Description = "管理員更新使用者基本資料與角色權限")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateUserByAdmin(string userId, [FromBody] AdminUpdateUserRequest request)
@@ -131,7 +151,7 @@ namespace DotnetWebapiPostgres.Controllers
             var roles = await _roleManager.Roles
                 .Select(r => new RoleResponse
                 {
-                    Id = r.Id,
+                    RoleName = r.Name,
                     RoleDesc = r.RoleDesc
                 })
                 .ToListAsync();

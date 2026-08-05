@@ -23,7 +23,11 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
 
         // 自訂 Identity User 和 Role 的資料表名稱
         builder.Entity<User>(entity => { entity.ToTable("User"); });
-        builder.Entity<Role>(entity => { entity.ToTable("Role"); });
+        builder.Entity<Role>(entity =>
+        {
+            entity.ToTable("Role");
+            entity.Property(role => role.Name).IsRequired();
+        });
 
         //Identity
         builder.Entity<IdentityUserClaim<string>>().ToTable("UserClaim");
