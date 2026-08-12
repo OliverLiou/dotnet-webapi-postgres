@@ -40,7 +40,7 @@ namespace DotnetWebapiPostgres.Controllers
         private readonly ILogger<UserController> _logger = logger;
 
         [HttpGet("FindUsers/{currentPage}/{pageSize}")]
-        [SwaggerOperation(Description = "分頁查詢使用者資料")]
+        [SwaggerOperation(Summary = "分頁查詢使用者", Description = "依頁碼、每頁筆數與選填關鍵字分頁查詢使用者及其角色資料")]
         public async Task<ActionResult<PagedResult<UserListItemDto>>> FindUsers(int currentPage, int pageSize, string? querySearch)
         {
             var sortColumns = new List<(string PropertyName, bool IsAscending)> { ("CreatedAt", false) };
@@ -58,7 +58,7 @@ namespace DotnetWebapiPostgres.Controllers
         }
 
         [HttpPut("UpdateMyProfile")]
-        [SwaggerOperation(Description = "更新目前登入使用者的個人資料")]
+        [SwaggerOperation(Summary = "更新個人資料", Description = "更新目前登入使用者的個人資料")]
         public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateMyProfileRequest request)
         {
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -80,11 +80,8 @@ namespace DotnetWebapiPostgres.Controllers
             }
         }
 
-        /// <summary>
-        /// 管理員建立本機使用者並指派角色
-        /// </summary>
         [HttpPost("CreateUserByAdmin")]
-        [SwaggerOperation(Description = "管理員建立本機使用者並指派角色")]
+        [SwaggerOperation(Summary = "建立本機使用者", Description = "由管理員建立本機使用者並指派角色")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CreateUserByAdmin([FromBody] CreateUserByAdminRequest request)
         {
@@ -101,7 +98,7 @@ namespace DotnetWebapiPostgres.Controllers
         }
 
         [HttpPut("UpdateUserByAdmin/{userId}")]
-        [SwaggerOperation(Description = "管理員更新使用者基本資料與角色權限")]
+        [SwaggerOperation(Summary = "更新指定使用者", Description = "由管理員更新指定使用者的基本資料與角色權限")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateUserByAdmin(string userId, [FromBody] AdminUpdateUserRequest request)
         {
@@ -121,11 +118,8 @@ namespace DotnetWebapiPostgres.Controllers
             }
         }
 
-        /// <summary>
-        /// 上傳使用者大頭貼 (multipart/form-data)，後端轉檔為 WebP 並儲存
-        /// </summary>
         [HttpPost("UploadAvatar/{userId}")]
-        [SwaggerOperation(Description = "上傳使用者大頭貼，轉檔為 WebP 格式儲存，回傳新的相對路徑")]
+        [SwaggerOperation(Summary = "上傳使用者大頭貼", Description = "以 multipart/form-data 上傳使用者大頭貼，轉換為 WebP 格式儲存並回傳新的相對路徑")]
         public async Task<IActionResult> UploadAvatar(string userId, IFormFile file)
         {
             try
@@ -145,7 +139,7 @@ namespace DotnetWebapiPostgres.Controllers
         }
 
         [HttpGet("GetRoles")]
-        [SwaggerOperation(Description = "取得所有角色資料")]
+        [SwaggerOperation(Summary = "取得所有角色", Description = "取得系統內全部角色及其說明")]
         public async Task<ActionResult<List<RoleResponse>>> GetRoles()
         {
             var roles = await _roleManager.Roles
@@ -159,11 +153,8 @@ namespace DotnetWebapiPostgres.Controllers
             return Ok(roles);
         }
 
-        /// <summary>
-        /// 取得使用者個人資料，包含姓名、Email、角色等資訊
-        /// </summary>
         [HttpGet("UserProfile")]
-        [SwaggerOperation(Description = "取得當前登入使用者的個人資料")]
+        [SwaggerOperation(Summary = "取得個人資料", Description = "取得目前登入使用者的姓名、Email 與角色等個人資料")]
         public async Task<ActionResult<UserInfoDto>> UserProfile()
         {
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;

@@ -11,6 +11,7 @@ using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Settings;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Swashbuckle.AspNetCore.Annotations;
 
 namespace DotnetWebapiPostgres.Controllers
 {
@@ -31,10 +32,8 @@ namespace DotnetWebapiPostgres.Controllers
         private readonly ILogger<AuthController> _logger = logger;
         private readonly JwtSettings _jwtSettings = jwtOptions.Value;
 
-        /// <summary>
-        /// AD 登入，驗證成功後會自動建立使用者資料（如果尚未存在），並回傳 JWT access token 和 refresh token
-        /// </summary>
         [HttpPost("AdLogin")]
+        [SwaggerOperation(Summary = "AD 登入", Description = "驗證 AD 帳號密碼；成功後建立或更新使用者資料，並回傳 JWT access token 與 refresh token")]
         public async Task<ActionResult<AuthResponse>> AdLogin([FromBody] AdLoginRequest request)
         {
             var userName = request.UserName;
@@ -61,10 +60,8 @@ namespace DotnetWebapiPostgres.Controllers
             return Ok(new AuthResponse { AccessToken = accessToken, RefreshToken = refreshToken });
         }
 
-        /// <summary>
-        /// 一般登入，驗證成功後會回傳 JWT access token 和 refresh token
-        /// </summary>
         [HttpPost("Login")]
+        [SwaggerOperation(Summary = "一般登入", Description = "驗證本機帳號密碼，成功後回傳 JWT access token 與 refresh token")]
         public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest request)
         {
             var userName = request.UserName;
@@ -94,10 +91,8 @@ namespace DotnetWebapiPostgres.Controllers
             return Ok(new AuthResponse { AccessToken = accessToken, RefreshToken = refreshToken });
         }
 
-        /// <summary>
-        /// 使用 refresh token 換發新的 access token, 沿用原 refresh token(不另行換發)
-        /// </summary>
         [HttpPost("RefreshToken")]
+        [SwaggerOperation(Summary = "更新 Access Token", Description = "使用 refresh token 換發新的 access token，並沿用原 refresh token")]
         public async Task<ActionResult<AuthResponse>> RefreshToken([FromBody] RefreshTokenRequest request)
         {
             ClaimsPrincipal refreshPrincipal;
@@ -157,4 +152,3 @@ namespace DotnetWebapiPostgres.Controllers
 
     }
 }
-

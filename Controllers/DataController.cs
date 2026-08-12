@@ -26,7 +26,7 @@ namespace DotnetWebapiPostgres.Controllers
 
         #region Table1 APIs
         [HttpGet("GetTable1/{table1Id}")]
-        [SwaggerOperation(Description = "取得指定的 Table1 資料")]
+        [SwaggerOperation(Summary = "取得單筆 Table1", Description = "依據 Table1 ID 取得指定的 Table1 資料")]
         public async Task<IActionResult> GetTable1(int table1Id)
         {
             var result = await _table1RepositoryService.GetDataWithIdAsync([table1Id], asNoTracking: true);
@@ -35,7 +35,7 @@ namespace DotnetWebapiPostgres.Controllers
         }
 
         [HttpPost("Table1SingleSave")]
-        [SwaggerOperation(Description = "儲存單筆 Table1 資料")]
+        [SwaggerOperation(Summary = "儲存單筆 Table1", Description = "建立或更新單筆 Table1 資料")]
         public async Task<IActionResult> Table1SingleSave([FromBody] Table1Request table1Request)
         {
             var editorName = GetCurrentUserNameFromToken();
@@ -47,7 +47,7 @@ namespace DotnetWebapiPostgres.Controllers
         }
 
         [HttpPost("Table1MutipleSave")]
-        [SwaggerOperation(Description = "儲存多筆 Table1 資料")]
+        [SwaggerOperation(Summary = "儲存多筆 Table1", Description = "批次建立或更新多筆 Table1 資料")]
         public async Task<IActionResult> Table1MutipleSave([FromBody] List<Table1Request> table1Requests)
         {
             var editorName = GetCurrentUserNameFromToken();
@@ -57,7 +57,7 @@ namespace DotnetWebapiPostgres.Controllers
         }
 
         [HttpDelete("DeleteTable1Data")]
-        [SwaggerOperation(Description = "刪除指定的 Table1 資料")]
+        [SwaggerOperation(Summary = "刪除 Table1", Description = "依據 Table1 ID 刪除指定的 Table1 資料")]
         public async Task<IActionResult> DeleteTable1Data(int table1Id)
         {
             var editorName = GetCurrentUserNameFromToken();
@@ -67,7 +67,7 @@ namespace DotnetWebapiPostgres.Controllers
         }
 
         [HttpGet("GetTable1s")]
-        [SwaggerOperation(Description = "取得所有 Table1 資料")]
+        [SwaggerOperation(Summary = "取得所有 Table1", Description = "取得全部 Table1 資料")]
         public async Task<ActionResult<List<Table1Response>>> GetTable1s()
         {
             var allData = await _table1RepositoryService.GetAllDataAsync();
@@ -76,7 +76,7 @@ namespace DotnetWebapiPostgres.Controllers
         }
 
         [HttpGet("FindTable1/{currentPage}/{pageSize}")]
-        [SwaggerOperation(Description = "分頁查詢 Table1 資料")]
+        [SwaggerOperation(Summary = "分頁查詢 Table1", Description = "依頁碼、每頁筆數與選填關鍵字分頁查詢 Table1 資料")]
         public async Task<ActionResult<PagedResult<Table1Response>>> FindTable1(int currentPage, int pageSize, string? querySearch)
         {
             var sortColumns = new List<(string PropertyName, bool IsAscending)> { ("Table1Id", true) };
