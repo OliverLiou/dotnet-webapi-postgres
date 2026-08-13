@@ -17,7 +17,7 @@
     "ServiceUsername": "please provide service username here",
     "ServicePassword": "please provide service password here"
   },
-  "MethodName": {
+  "ActionName": {
     "Create": "Create",
     "Update": "Update",
     "Delete": "Delete"

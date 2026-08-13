@@ -83,7 +83,16 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     });
 
-builder.Services.AddScoped(typeof(IRepositoryService<,>), typeof(RepositoryService<,>));
+builder.Services.AddScoped(typeof(IRepositoryService<,,>), typeof(RepositoryService<,,>));
+builder.Services.AddScoped<
+    IChangeLogConfiguration<Table1, Table1ChangeLog>,
+    Table1ChangeLogConfiguration>();
+builder.Services.AddScoped<
+    IChangeLogConfiguration<User, UserChangeLog>,
+    UserChangeLogConfiguration>();
+builder.Services.AddScoped<
+    IChangeLogConfiguration<Microsoft.AspNetCore.Identity.IdentityUserRole<string>, UserRoleChangeLog>,
+    UserRoleChangeLogConfiguration>();
 builder.Services.AddScoped<ILogicService, LogicService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAvatarUrlBuilder, AvatarUrlBuilder>();

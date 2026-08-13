@@ -19,9 +19,10 @@ namespace DotnetWebapiPostgres.Controllers
     [Authorize]
     public class DataController(
         IMapper mapper,
-        IRepositoryService<Table1, Table1Log> table1RepositoryService) : ControllerBase
+        IRepositoryService<Table1, Table1ChangeLog, Table1ChangeLogDetail> table1RepositoryService) : ControllerBase
     {
-        private readonly IRepositoryService<Table1, Table1Log> _table1RepositoryService = table1RepositoryService;
+        private readonly IRepositoryService<Table1, Table1ChangeLog, Table1ChangeLogDetail>
+            _table1RepositoryService = table1RepositoryService;
         private readonly IMapper _mapper = mapper;
 
         #region Table1 APIs
@@ -90,7 +91,7 @@ namespace DotnetWebapiPostgres.Controllers
         #endregion
 
         /// <summary>
-        /// 取得當前JWT Token的使用者名稱，供 RepositoryService 的 Log 紀錄使用
+        /// 取得當前 JWT Token 的使用者名稱，供 RepositoryService 的 ChangeLog 紀錄使用
         /// </summary>
         private string GetCurrentUserNameFromToken()
         {

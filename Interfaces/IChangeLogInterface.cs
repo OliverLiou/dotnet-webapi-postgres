@@ -1,13 +1,11 @@
 namespace DotnetWebapiPostgres.Interfaces
 {
-    public interface ILogInterface
+    public interface IChangeLogInterface
     {
-        string Method { get; set; }
+        string Action { get; set; }
 
         DateTime ExecuteTime { get; set; }
 
         string EditorName { get; set; }
     }
 }
-
-

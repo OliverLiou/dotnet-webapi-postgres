@@ -11,11 +11,13 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
     //Entities Table
     public DbSet<Table1> Table1 { get; set; } = null!;
 
-    //EntityLogs Table
-    public DbSet<Table1Log> Table1Log { get; set; } = null!;
-    public DbSet<UserLog> UserLog { get; set; } = null!;
-    public DbSet<UserRoleLog> UserRoleLog { get; set; } = null!;
-    // public DbSet<Log> Log { get; set; } = null!;
+    // ChangeLog tables
+    public DbSet<Table1ChangeLog> Table1ChangeLog { get; set; } = null!;
+    public DbSet<Table1ChangeLogDetail> Table1ChangeLogDetail { get; set; } = null!;
+    public DbSet<UserChangeLog> UserChangeLog { get; set; } = null!;
+    public DbSet<UserChangeLogDetail> UserChangeLogDetail { get; set; } = null!;
+    public DbSet<UserRoleChangeLog> UserRoleChangeLog { get; set; } = null!;
+    public DbSet<UserRoleChangeLogDetail> UserRoleChangeLogDetail { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -48,6 +50,38 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
                     .HasOne<User>()
                     .WithMany()
                     .HasForeignKey(item => item.UserId));
+
+        builder.Entity<Table1ChangeLog>(entity =>
+        {
+            entity.HasMany(changeLog => changeLog.Details)
+                .WithOne(detail => detail.ChangeLog)
+                .HasForeignKey(detail => detail.Table1ChangeLogId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(changeLog => new { changeLog.Table1Id, changeLog.ExecuteTime });
+        });
+
+        builder.Entity<UserChangeLog>(entity =>
+        {
+            entity.HasMany(changeLog => changeLog.Details)
+                .WithOne(detail => detail.ChangeLog)
+                .HasForeignKey(detail => detail.UserChangeLogId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(changeLog => new { changeLog.UserId, changeLog.ExecuteTime });
+        });
+
+        builder.Entity<UserRoleChangeLog>(entity =>
+        {
+            entity.HasMany(changeLog => changeLog.Details)
+                .WithOne(detail => detail.ChangeLog)
+                .HasForeignKey(detail => detail.UserRoleChangeLogId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(changeLog => new
+            {
+                changeLog.UserId,
+                changeLog.RoleId,
+                changeLog.ExecuteTime
+            });
+        });
 
         // 1. Seed Roles (Admin and User)
         var adminRoleId = "f32f3f98-e6b0-4de2-841d-926c04f14e30";

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using AutoMapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -26,25 +25,24 @@ namespace DotnetWebapiPostgres.Services
     /// </summary>
     public class UserService(
         IAuthService authService,
-        IRepositoryService<User, UserLog> userRepository,
+        IRepositoryService<User, UserChangeLog, UserChangeLogDetail> userRepository,
         UserManager<User> userManager,
         RoleManager<Role> roleManager,
-        IRepositoryService<IdentityUserRole<string>, UserRoleLog> userRoleRepository,
+        IRepositoryService<IdentityUserRole<string>, UserRoleChangeLog, UserRoleChangeLogDetail> userRoleRepository,
         TemplateContext context,
-        IMapper mapper,
-        IConfiguration configuration,
         IMemoryCache memoryCache,
         IOptions<AvatarSettings> avatarOptions) : IUserService
     {
         private readonly IAuthService _authService = authService;
-        private readonly IRepositoryService<User, UserLog> _userRepository = userRepository;
+        private readonly IRepositoryService<User, UserChangeLog, UserChangeLogDetail>
+            _userRepository = userRepository;
         private readonly UserManager<User> _userManager = userManager;
         private readonly RoleManager<Role> _roleManager = roleManager;
-        private readonly IRepositoryService<IdentityUserRole<string>, UserRoleLog> _userRoleRepository = userRoleRepository;
+        private readonly IRepositoryService<
+            IdentityUserRole<string>,
+            UserRoleChangeLog,
+            UserRoleChangeLogDetail> _userRoleRepository = userRoleRepository;
         private readonly TemplateContext _context = context;
-        private readonly IMapper _mapper = mapper;
-        private readonly string _createMethodName = configuration["MethodName:Create"]
-            ?? throw new InvalidOperationException("MethodName:Create configuration is required.");
         private readonly IMemoryCache _cache = memoryCache;
         private readonly AvatarSettings _avatarSettings = avatarOptions.Value;
 
@@ -218,11 +216,7 @@ namespace DotnetWebapiPostgres.Services
                     throw new ArgumentException(errorMessage);
                 }
 
-                var userLog = _mapper.Map<UserLog>(user);
-                userLog.Method = _createMethodName;
-                userLog.ExecuteTime = DateTime.UtcNow;
-                userLog.EditorName = editorName;
-                await _context.UserLog.AddAsync(userLog);
+                await _userRepository.CreateChangeLogAsync(user, editorName);
 
                 var userRoles = requestedRoles
                     .Select(roleName => new IdentityUserRole<string>

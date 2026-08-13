@@ -34,11 +34,6 @@ namespace DotnetWebapiPostgres
             // CreateMap<, >().ReverseMap();
             #endregion
 
-            #region  --ModelLog--
-            CreateMap<Table1, Table1Log>().ReverseMap();
-            CreateMap<User, UserLog>().ReverseMap();
-            CreateMap<Microsoft.AspNetCore.Identity.IdentityUserRole<string>, UserRoleLog>().ReverseMap();
-            #endregion
         }
     }
 }

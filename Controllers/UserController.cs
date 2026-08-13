@@ -27,12 +27,13 @@ namespace DotnetWebapiPostgres.Controllers
     public class UserController(
         IMapper mapper,
         IUserService userService,
-        IRepositoryService<User, UserLog> userRepositoryService,
+        IRepositoryService<User, UserChangeLog, UserChangeLogDetail> userRepositoryService,
         RoleManager<Role> roleManager,
         IAuthService authService,
         ILogger<UserController> logger) : ControllerBase
     {
-        private readonly IRepositoryService<User, UserLog> _userRepositoryService = userRepositoryService;
+        private readonly IRepositoryService<User, UserChangeLog, UserChangeLogDetail>
+            _userRepositoryService = userRepositoryService;
         private readonly IMapper _mapper = mapper;
         private readonly IUserService _userService = userService;
         private readonly RoleManager<Role> _roleManager = roleManager;
@@ -179,7 +180,7 @@ namespace DotnetWebapiPostgres.Controllers
         }
 
         /// <summary>
-        /// 取得當前JWT Token的使用者名稱，供 RepositoryService 的 Log 紀錄使用
+        /// 取得當前 JWT Token 的使用者名稱，供 RepositoryService 的 ChangeLog 紀錄使用
         /// </summary>
         private string GetCurrentUserNameFromToken()
         {
