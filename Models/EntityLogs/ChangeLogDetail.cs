@@ -1,19 +1,18 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using DotnetWebapiPostgres.Interfaces;
 
 namespace DotnetWebapiPostgres.Models.EntityLogs
 {
     /// <summary>
-    /// UserRole 單一欄位的異動明細。
+    /// 單一 Entity 異動中的單一欄位異動明細。
     /// </summary>
-    public class UserRoleChangeLogDetail : IChangeLogDetailInterface
+    public class ChangeLogDetail
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public int UserRoleChangeLogDetailId { get; set; }
+        public int ChangeLogDetailId { get; set; }
 
-        public int UserRoleChangeLogId { get; set; }
+        public int ChangeLogEntryId { get; set; }
 
         public string FieldName { get; set; } = string.Empty;
 
@@ -21,6 +20,6 @@ namespace DotnetWebapiPostgres.Models.EntityLogs
 
         public string? NewValue { get; set; }
 
-        public UserRoleChangeLog ChangeLog { get; set; } = null!;
+        public ChangeLogEntry ChangeLogEntry { get; set; } = null!;
     }
 }

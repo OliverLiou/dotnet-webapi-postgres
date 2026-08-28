@@ -5,7 +5,6 @@ using DotnetWebapiPostgres.DTOs.Requests.Data;
 using DotnetWebapiPostgres.DTOs.Responses.Data;
 using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.Models.EntityLogs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
@@ -19,9 +18,9 @@ namespace DotnetWebapiPostgres.Controllers
     [Authorize]
     public class DataController(
         IMapper mapper,
-        IRepositoryService<Table1, Table1ChangeLog, Table1ChangeLogDetail> table1RepositoryService) : ControllerBase
+        IRepositoryService<Table1> table1RepositoryService) : ControllerBase
     {
-        private readonly IRepositoryService<Table1, Table1ChangeLog, Table1ChangeLogDetail>
+        private readonly IRepositoryService<Table1>
             _table1RepositoryService = table1RepositoryService;
         private readonly IMapper _mapper = mapper;
 

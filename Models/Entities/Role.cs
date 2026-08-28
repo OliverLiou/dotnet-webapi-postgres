@@ -1,3 +1,4 @@
+using DotnetWebapiPostgres.Models.EntityLogs;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Identity;
@@ -9,6 +10,20 @@ namespace DotnetWebapiPostgres.Models.Entities
     /// </summary>
     public class Role : IdentityRole
     {
+        [SkipChangeLog]
+        public override string? ConcurrencyStamp
+        {
+            get => base.ConcurrencyStamp;
+            set => base.ConcurrencyStamp = value;
+        }
+
+        [SkipChangeLog]
+        public override string? NormalizedName
+        {
+            get => base.NormalizedName;
+            set => base.NormalizedName = value;
+        }
+
         /// <summary>
         /// 角色名稱
         /// </summary>

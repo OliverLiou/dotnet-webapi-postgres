@@ -13,7 +13,6 @@ using SixLabors.ImageSharp.Processing;
 using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Models.Context;
 using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.Models.EntityLogs;
 using DotnetWebapiPostgres.DTOs.Responses.User;
 using DotnetWebapiPostgres.DTOs.Requests.User;
 using DotnetWebapiPostgres.Settings;
@@ -25,23 +24,21 @@ namespace DotnetWebapiPostgres.Services
     /// </summary>
     public class UserService(
         IAuthService authService,
-        IRepositoryService<User, UserChangeLog, UserChangeLogDetail> userRepository,
+        IRepositoryService<User> userRepository,
         UserManager<User> userManager,
         RoleManager<Role> roleManager,
-        IRepositoryService<IdentityUserRole<string>, UserRoleChangeLog, UserRoleChangeLogDetail> userRoleRepository,
+        IRepositoryService<IdentityUserRole<string>> userRoleRepository,
         TemplateContext context,
         IMemoryCache memoryCache,
         IOptions<AvatarSettings> avatarOptions) : IUserService
     {
         private readonly IAuthService _authService = authService;
-        private readonly IRepositoryService<User, UserChangeLog, UserChangeLogDetail>
+        private readonly IRepositoryService<User>
             _userRepository = userRepository;
         private readonly UserManager<User> _userManager = userManager;
         private readonly RoleManager<Role> _roleManager = roleManager;
         private readonly IRepositoryService<
-            IdentityUserRole<string>,
-            UserRoleChangeLog,
-            UserRoleChangeLogDetail> _userRoleRepository = userRoleRepository;
+            IdentityUserRole<string>> _userRoleRepository = userRoleRepository;
         private readonly TemplateContext _context = context;
         private readonly IMemoryCache _cache = memoryCache;
         private readonly AvatarSettings _avatarSettings = avatarOptions.Value;
@@ -203,6 +200,7 @@ namespace DotnetWebapiPostgres.Services
             };
 
             await using var transaction = await _context.Database.BeginTransactionAsync();
+            using var changeLogScope = ChangeLogScope.Begin();
             try
             {
                 var createResult = await _userManager.CreateAsync(user, request.Password);
@@ -260,6 +258,7 @@ namespace DotnetWebapiPostgres.Services
                 .ToList();
 
             using var transaction = await _context.Database.BeginTransactionAsync();
+            using var changeLogScope = ChangeLogScope.Begin();
             try
             {
                 user.EmployeeName = request.EmployeeName;

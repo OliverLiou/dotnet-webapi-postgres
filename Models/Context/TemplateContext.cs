@@ -12,12 +12,9 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
     public DbSet<Table1> Table1 { get; set; } = null!;
 
     // ChangeLog tables
-    public DbSet<Table1ChangeLog> Table1ChangeLog { get; set; } = null!;
-    public DbSet<Table1ChangeLogDetail> Table1ChangeLogDetail { get; set; } = null!;
-    public DbSet<UserChangeLog> UserChangeLog { get; set; } = null!;
-    public DbSet<UserChangeLogDetail> UserChangeLogDetail { get; set; } = null!;
-    public DbSet<UserRoleChangeLog> UserRoleChangeLog { get; set; } = null!;
-    public DbSet<UserRoleChangeLogDetail> UserRoleChangeLogDetail { get; set; } = null!;
+    public DbSet<ChangeLog> ChangeLog { get; set; } = null!;
+    public DbSet<ChangeLogEntry> ChangeLogEntry { get; set; } = null!;
+    public DbSet<ChangeLogDetail> ChangeLogDetail { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -51,36 +48,22 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
                     .WithMany()
                     .HasForeignKey(item => item.UserId));
 
-        builder.Entity<Table1ChangeLog>(entity =>
+        builder.Entity<ChangeLog>(entity =>
         {
-            entity.HasMany(changeLog => changeLog.Details)
-                .WithOne(detail => detail.ChangeLog)
-                .HasForeignKey(detail => detail.Table1ChangeLogId)
+            entity.HasMany(changeLog => changeLog.ChangeLogEntries)
+                .WithOne(entry => entry.ChangeLog)
+                .HasForeignKey(entry => entry.ChangeLogId)
                 .OnDelete(DeleteBehavior.Cascade);
-            entity.HasIndex(changeLog => new { changeLog.Table1Id, changeLog.ExecuteTime });
+            entity.HasIndex(changeLog => new { changeLog.EditorName, changeLog.ExecuteTime });
         });
 
-        builder.Entity<UserChangeLog>(entity =>
+        builder.Entity<ChangeLogEntry>(entity =>
         {
-            entity.HasMany(changeLog => changeLog.Details)
-                .WithOne(detail => detail.ChangeLog)
-                .HasForeignKey(detail => detail.UserChangeLogId)
+            entity.HasMany(entry => entry.ChangeLogDetails)
+                .WithOne(detail => detail.ChangeLogEntry)
+                .HasForeignKey(detail => detail.ChangeLogEntryId)
                 .OnDelete(DeleteBehavior.Cascade);
-            entity.HasIndex(changeLog => new { changeLog.UserId, changeLog.ExecuteTime });
-        });
-
-        builder.Entity<UserRoleChangeLog>(entity =>
-        {
-            entity.HasMany(changeLog => changeLog.Details)
-                .WithOne(detail => detail.ChangeLog)
-                .HasForeignKey(detail => detail.UserRoleChangeLogId)
-                .OnDelete(DeleteBehavior.Cascade);
-            entity.HasIndex(changeLog => new
-            {
-                changeLog.UserId,
-                changeLog.RoleId,
-                changeLog.ExecuteTime
-            });
+            entity.HasIndex(entry => new { entry.EntityName, entry.EntityKeyJson, entry.ExecuteTime });
         });
 
         // 1. Seed Roles (Admin and User)

@@ -1,14 +1,48 @@
+using DotnetWebapiPostgres.Models.EntityLogs;
 using Microsoft.AspNetCore.Identity;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace DotnetWebapiPostgres.Models.Entities
 {
     /// <summary>
-    /// 使用者的基底類別，繼承自 IdentityUser
+    /// 使用者的實體類別
     /// </summary>
-    public class UserBase : IdentityUser
+    public class User : IdentityUser
     {
+        [SkipChangeLog]
+        public override string? PasswordHash
+        {
+            get => base.PasswordHash;
+            set => base.PasswordHash = value;
+        }
+
+        [SkipChangeLog]
+        public override string? SecurityStamp
+        {
+            get => base.SecurityStamp;
+            set => base.SecurityStamp = value;
+        }
+
+        [SkipChangeLog]
+        public override string? ConcurrencyStamp
+        {
+            get => base.ConcurrencyStamp;
+            set => base.ConcurrencyStamp = value;
+        }
+
+        [SkipChangeLog]
+        public override string? NormalizedUserName
+        {
+            get => base.NormalizedUserName;
+            set => base.NormalizedUserName = value;
+        }
+
+        [SkipChangeLog]
+        public override string? NormalizedEmail
+        {
+            get => base.NormalizedEmail;
+            set => base.NormalizedEmail = value;
+        }
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public DateTime? LastLoginAt { get; set; } = null;
@@ -19,13 +53,7 @@ namespace DotnetWebapiPostgres.Models.Entities
         /// 大頭貼相對路徑 (如 /avatars/{userId}_{timestamp}.webp)
         /// </summary>
         public string? AvatarUrl { get; set; } = null;
-    }
 
-    /// <summary>
-    /// 使用者的實體類別，繼承自 UserBase
-    /// </summary>
-    public class User : UserBase
-    {
         /// <summary>
         /// 員工名稱
         /// </summary>
@@ -37,4 +65,3 @@ namespace DotnetWebapiPostgres.Models.Entities
         public ICollection<Role> Roles { get; set; } = [];
     }
 }
-

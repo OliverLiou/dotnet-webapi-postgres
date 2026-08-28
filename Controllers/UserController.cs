@@ -11,7 +11,6 @@ using DotnetWebapiPostgres.DTOs.Responses.Data;
 using DotnetWebapiPostgres.DTOs.Responses.User;
 using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.Models.EntityLogs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -27,12 +26,12 @@ namespace DotnetWebapiPostgres.Controllers
     public class UserController(
         IMapper mapper,
         IUserService userService,
-        IRepositoryService<User, UserChangeLog, UserChangeLogDetail> userRepositoryService,
+        IRepositoryService<User> userRepositoryService,
         RoleManager<Role> roleManager,
         IAuthService authService,
         ILogger<UserController> logger) : ControllerBase
     {
-        private readonly IRepositoryService<User, UserChangeLog, UserChangeLogDetail>
+        private readonly IRepositoryService<User>
             _userRepositoryService = userRepositoryService;
         private readonly IMapper _mapper = mapper;
         private readonly IUserService _userService = userService;

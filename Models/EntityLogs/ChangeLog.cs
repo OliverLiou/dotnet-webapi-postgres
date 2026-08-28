@@ -1,16 +1,21 @@
-using DotnetWebapiPostgres.Interfaces;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace DotnetWebapiPostgres.Models.EntityLogs
 {
     /// <summary>
-    /// 異動操作的共用中繼資料。
+    /// 單次商務操作的通用異動紀錄。同一操作（可能跨多個 Entity）共用一列。
     /// </summary>
-    public class ChangeLog : IChangeLogInterface
+    public class ChangeLog
     {
-        public string Action { get; set; } = string.Empty;
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int ChangeLogId { get; set; }
+
+        public string EditorName { get; set; } = string.Empty;
 
         public DateTime ExecuteTime { get; set; }
 
-        public string EditorName { get; set; } = string.Empty;
+        public ICollection<ChangeLogEntry> ChangeLogEntries { get; set; } = [];
     }
 }

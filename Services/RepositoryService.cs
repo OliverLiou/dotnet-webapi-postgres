@@ -1,31 +1,30 @@
-using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Text.Json;
 using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Models.Context;
+using DotnetWebapiPostgres.Models.EntityLogs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace DotnetWebapiPostgres.Services
 {
     /// <summary>
-    /// 泛型 Repository 實作，並依白名單記錄欄位異動。
+    /// 泛型 Repository 實作，並自動記錄欄位異動（Create / Update / Delete）。
     /// </summary>
-    public class RepositoryService<TEntity, TChangeLog, TChangeLogDetail>(
+    public class RepositoryService<TEntity>(
         TemplateContext context,
         IConfiguration configuration,
-        IChangeLogConfiguration<TEntity, TChangeLog> changeLogConfiguration)
-        : IRepositoryService<TEntity, TChangeLog, TChangeLogDetail>
+        ChangeLogDiffService diffService)
+        : IRepositoryService<TEntity>
         where TEntity : class
-        where TChangeLog : class, IChangeLogWithDetails<TChangeLogDetail>, new()
-        where TChangeLogDetail : class, IChangeLogDetailInterface, new()
     {
         private static readonly MethodInfo StringContainsMethod =
             typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
 
         private readonly TemplateContext _context = context;
-        private readonly IChangeLogConfiguration<TEntity, TChangeLog> _changeLogConfiguration =
-            ValidateChangeLogConfiguration(changeLogConfiguration);
+        private readonly ChangeLogDiffService _diffService = diffService;
+        private readonly IReadOnlyList<TrackedField<TEntity>> _trackedFields = BuildTrackedFields(context);
         private readonly string _createAction = GetRequiredAction(configuration, "Create");
         private readonly string _updateAction = GetRequiredAction(configuration, "Update");
         private readonly string _deleteAction = GetRequiredAction(configuration, "Delete");
@@ -57,24 +56,26 @@ namespace DotnetWebapiPostgres.Services
                 {
                     await _context.Set<TEntity>().AddAsync(entity);
                     await _context.SaveChangesAsync();
-                    await AddChangeLogAsync(
+                    await RecordChangeAsync(
                         entity,
                         null,
                         _createAction,
                         editorName,
                         executeTime,
-                        includeAllFields: true);
+                        includeAllFields: true,
+                        isDelete: false);
                 }
                 else
                 {
                     ApplyEntityValues(entity, keyValues);
-                    await AddChangeLogAsync(
+                    await RecordChangeAsync(
                         entity,
                         oldEntity,
                         _updateAction,
                         editorName,
                         executeTime,
-                        includeAllFields: false);
+                        includeAllFields: false,
+                        isDelete: false);
                 }
 
                 await _context.SaveChangesAsync();
@@ -122,13 +123,14 @@ namespace DotnetWebapiPostgres.Services
                     }
 
                     ApplyEntityValues(entity, keyValues);
-                    await AddChangeLogAsync(
+                    await RecordChangeAsync(
                         entity,
                         oldEntity,
                         _updateAction,
                         editorName,
                         executeTime,
-                        includeAllFields: false);
+                        includeAllFields: false,
+                        isDelete: false);
                 }
 
                 if (newEntities.Count > 0)
@@ -138,13 +140,14 @@ namespace DotnetWebapiPostgres.Services
 
                     foreach (var entity in newEntities)
                     {
-                        await AddChangeLogAsync(
+                        await RecordChangeAsync(
                             entity,
                             null,
                             _createAction,
                             editorName,
                             executeTime,
-                            includeAllFields: true);
+                            includeAllFields: true,
+                            isDelete: false);
                     }
                 }
 
@@ -177,13 +180,14 @@ namespace DotnetWebapiPostgres.Services
                     ?? throw new KeyNotFoundException(
                         $"{typeof(TEntity).Name}中找不到Id為{string.Join(",", id)}的資料");
 
-                await AddChangeLogAsync(
+                await RecordChangeAsync(
                     snapshot,
                     snapshot,
                     _deleteAction,
                     editorName,
                     DateTime.UtcNow,
-                    includeAllFields: true);
+                    includeAllFields: true,
+                    isDelete: true);
 
                 var trackedEntity = FindTrackedEntity(id);
                 _context.Set<TEntity>().Remove(trackedEntity ?? snapshot);
@@ -207,13 +211,14 @@ namespace DotnetWebapiPostgres.Services
 
         public async Task CreateChangeLogAsync(TEntity entity, string editorName)
         {
-            await AddChangeLogAsync(
+            await RecordChangeAsync(
                 entity,
                 null,
                 _createAction,
                 editorName,
                 DateTime.UtcNow,
-                includeAllFields: true);
+                includeAllFields: true,
+                isDelete: false);
             await _context.SaveChangesAsync();
         }
 
@@ -338,48 +343,58 @@ namespace DotnetWebapiPostgres.Services
                 entity => GetPrimaryKeyValues(entity, keyProperties).SequenceEqual(keyValues));
         }
 
-        private async Task AddChangeLogAsync(
+        /// <summary>
+        /// 紀錄一次異動：建立/取得共用 ChangeLog，並新增一個 ChangeLogEntry（含欄位明細）。
+        /// </summary>
+        private async Task RecordChangeAsync(
             TEntity currentEntity,
             TEntity? oldEntity,
             string action,
             string editorName,
             DateTime executeTime,
-            bool includeAllFields)
+            bool includeAllFields,
+            bool isDelete)
         {
-            var details = new List<TChangeLogDetail>();
-
-            foreach (var field in _changeLogConfiguration.Fields)
-            {
-                var oldValue = oldEntity == null ? null : field.ValueSelector(oldEntity);
-                var newValue = action == _deleteAction ? null : field.ValueSelector(currentEntity);
-
-                if (!includeAllFields && Equals(oldValue, newValue))
-                {
-                    continue;
-                }
-
-                details.Add(new TChangeLogDetail
-                {
-                    FieldName = field.FieldName,
-                    OldValue = FormatValue(oldValue),
-                    NewValue = FormatValue(newValue)
-                });
-            }
+            var details = _diffService.ComputeDiff(
+                oldEntity,
+                currentEntity,
+                _trackedFields,
+                isDelete,
+                includeAllFields);
 
             if (details.Count == 0)
             {
                 return;
             }
 
-            var changeLog = new TChangeLog
+            var changeLog = ChangeLogScope.BindCurrent(
+                _context,
+                editorName,
+                executeTime)
+                ?? new ChangeLog
+                {
+                    EditorName = editorName,
+                    ExecuteTime = executeTime
+                };
+
+            var changeLogEntry = new ChangeLogEntry
             {
+                ChangeLog = changeLog,
+                EntityName = typeof(TEntity).Name,
                 Action = action,
+                EntityKeyJson = SerializeEntityKey(currentEntity),
                 ExecuteTime = executeTime,
-                EditorName = editorName,
-                Details = details
+                ChangeLogDetails = details
             };
-            _changeLogConfiguration.SetEntityId(currentEntity, changeLog);
-            await _context.Set<TChangeLog>().AddAsync(changeLog);
+            changeLog.ChangeLogEntries.Add(changeLogEntry);
+
+            if (_context.Entry(changeLog).State == EntityState.Detached)
+            {
+                await _context.Set<ChangeLog>().AddAsync(changeLog);
+                return;
+            }
+
+            await _context.Set<ChangeLogEntry>().AddAsync(changeLogEntry);
         }
 
         private IQueryable<TEntity> QueryByPrimaryKey(IReadOnlyList<object?> keyValues)
@@ -457,43 +472,24 @@ namespace DotnetWebapiPostgres.Services
             }
         }
 
-        private static string? FormatValue(object? value) =>
-            value switch
-            {
-                null => null,
-                DateTime dateTime => dateTime.ToString("O", CultureInfo.InvariantCulture),
-                DateTimeOffset dateTimeOffset => dateTimeOffset.ToString("O", CultureInfo.InvariantCulture),
-                IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
-                _ => value.ToString()
-            };
+        private string SerializeEntityKey(TEntity entity) =>
+            JsonSerializer.Serialize(GetPrimaryKeyValues(entity));
 
-        private static IChangeLogConfiguration<TEntity, TChangeLog> ValidateChangeLogConfiguration(
-            IChangeLogConfiguration<TEntity, TChangeLog> configuration)
+        private static IReadOnlyList<TrackedField<TEntity>> BuildTrackedFields(
+            TemplateContext context)
         {
-            var duplicateFields = configuration.Fields
-                .GroupBy(field => field.FieldName, StringComparer.Ordinal)
-                .Where(group => group.Count() > 1)
-                .Select(group => group.Key)
-                .ToList();
-            if (duplicateFields.Count > 0)
-            {
-                throw new InvalidOperationException(
-                    $"Change log configuration for {typeof(TEntity).Name} contains duplicate fields: "
-                    + string.Join(", ", duplicateFields));
-            }
+            var entityType = context.Model.FindEntityType(typeof(TEntity))
+                ?? throw new InvalidOperationException(
+                    $"Entity type {typeof(TEntity).Name} is not part of the model.");
 
-            var missingFields = configuration.Fields
-                .Where(field => typeof(TEntity).GetProperty(field.FieldName) == null)
-                .Select(field => field.FieldName)
-                .ToList();
-            if (missingFields.Count > 0)
-            {
-                throw new InvalidOperationException(
-                    $"Change log configuration for {typeof(TEntity).Name} contains unknown fields: "
-                    + string.Join(", ", missingFields));
-            }
-
-            return configuration;
+            return entityType.GetProperties()
+                .Select(property => typeof(TEntity).GetProperty(property.Name))
+                .OfType<PropertyInfo>()
+                .Where(propertyInfo => !propertyInfo.IsDefined(typeof(SkipChangeLogAttribute), inherit: true))
+                .Select(propertyInfo => new TrackedField<TEntity>(
+                    propertyInfo.Name,
+                    entity => propertyInfo.GetValue(entity)))
+                .ToArray();
         }
 
         private static string GetRequiredAction(IConfiguration configuration, string actionName) =>

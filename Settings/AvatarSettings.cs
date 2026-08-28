@@ -8,9 +8,9 @@ namespace DotnetWebapiPostgres.Settings
         public const string SectionName = "AvatarSettings";
 
         /// <summary>
-        /// 允許上傳的最大檔案大小 (bytes)，預設 2MB
+        /// 允許上傳的最大檔案大小 (bytes)，預設 5MB
         /// </summary>
-        public long MaxFileSizeBytes { get; set; } = 2 * 1024 * 1024;
+        public long MaxFileSizeBytes { get; set; } = 5 * 1024 * 1024;
 
         /// <summary>
         /// 允許的副檔名 (含前置句點，全小寫)

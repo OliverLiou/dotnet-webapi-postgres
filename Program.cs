@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.Json.Serialization;
 using DotnetWebapiPostgres.Models.Context;
 using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.Models.EntityLogs;
 using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Settings;
 using DotnetWebapiPostgres.Services;
@@ -83,16 +82,9 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     });
 
-builder.Services.AddScoped(typeof(IRepositoryService<,,>), typeof(RepositoryService<,,>));
-builder.Services.AddScoped<
-    IChangeLogConfiguration<Table1, Table1ChangeLog>,
-    Table1ChangeLogConfiguration>();
-builder.Services.AddScoped<
-    IChangeLogConfiguration<User, UserChangeLog>,
-    UserChangeLogConfiguration>();
-builder.Services.AddScoped<
-    IChangeLogConfiguration<Microsoft.AspNetCore.Identity.IdentityUserRole<string>, UserRoleChangeLog>,
-    UserRoleChangeLogConfiguration>();
+builder.Services.AddScoped(typeof(IRepositoryService<>), typeof(RepositoryService<>));
+builder.Services.AddScoped<IChangeLogQueryService, ChangeLogQueryService>();
+builder.Services.AddScoped<ChangeLogDiffService>();
 builder.Services.AddScoped<ILogicService, LogicService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAvatarUrlBuilder, AvatarUrlBuilder>();

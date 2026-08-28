@@ -5,10 +5,8 @@ namespace DotnetWebapiPostgres.Interfaces
     /// <summary>
     /// 提供實體存取與欄位異動日誌的泛型 Repository。
     /// </summary>
-    public interface IRepositoryService<TEntity, TChangeLog, TChangeLogDetail>
+    public interface IRepositoryService<TEntity>
         where TEntity : class
-        where TChangeLog : class, IChangeLogWithDetails<TChangeLogDetail>, new()
-        where TChangeLogDetail : class, IChangeLogDetailInterface, new()
     {
         Task<TEntity?> GetDataWithIdAsync(object[] id, bool asNoTracking = false);
 
