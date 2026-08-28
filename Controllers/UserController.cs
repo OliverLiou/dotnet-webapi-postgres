@@ -50,7 +50,7 @@ namespace DotnetWebapiPostgres.Controllers
                 querySearch,
                 null,
                 sortColumns,
-                user => user.Roles);
+                includeQuery: query => query.Include(user => user.Roles));
 
             var userList = _mapper.Map<List<UserListItemDto>>(items);
             var pagedResult = new PagedResult<UserListItemDto>(userList, totalCount);

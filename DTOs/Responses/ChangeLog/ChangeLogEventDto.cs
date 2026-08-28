@@ -13,39 +13,25 @@ public class FieldChangeDto
 }
 
 /// <summary>
-/// 同一次操作中，其他被異動的 Entity 摘要（跨表追蹤）。
+/// 單次異動事件中，某個 Entity 的異動內容。
 /// </summary>
 public class RelatedTableDto
 {
     public string EntityName { get; set; } = string.Empty;
 
-    public string EntityKey { get; set; } = string.Empty;
-
     public string Action { get; set; } = string.Empty;
 
-    public int FieldCount { get; set; }
+    public List<FieldChangeDto> FieldChanges { get; set; } = [];
 }
 
 /// <summary>
-/// 單一 Entity 的一次異動紀錄。
+/// 一次需求或商務操作產生的異動事件。
 /// </summary>
-public class ChangeLogEntryDto
+public class ChangeLogEventDto
 {
     public string EditorName { get; set; } = string.Empty;
 
     public DateTime ExecuteTime { get; set; }
 
-    public string Action { get; set; } = string.Empty;
-
-    public List<FieldChangeDto> FieldChanges { get; set; } = [];
-
     public List<RelatedTableDto> RelatedTables { get; set; } = [];
-}
-
-/// <summary>
-/// 依 EntityId 撈出的異動歷史。
-/// </summary>
-public class ChangeLogHistoryDto
-{
-    public List<ChangeLogEntryDto> Entries { get; set; } = [];
 }

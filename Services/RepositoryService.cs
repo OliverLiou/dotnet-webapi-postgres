@@ -231,7 +231,8 @@ namespace DotnetWebapiPostgres.Services
             string? querySearch,
             Expression<Func<TEntity, bool>>? predicate,
             List<(string, bool)> sortColumns,
-            params Expression<Func<TEntity, object>>[] includes)
+            Expression<Func<TEntity, bool>>? entityIds = null,
+            Func<IQueryable<TEntity>, IQueryable<TEntity>>? includeQuery = null)
         {
             var items = _context.Set<TEntity>().AsNoTracking().AsQueryable();
 
@@ -240,12 +241,17 @@ namespace DotnetWebapiPostgres.Services
                 items = items.Where(predicate);
             }
 
+            if (entityIds != null)
+            {
+                items = items.Where(entityIds);
+            }
+
             items = ApplyKeywordSearch(items, querySearch);
             var total = await items.CountAsync();
 
-            foreach (var include in includes)
+            if (includeQuery != null)
             {
-                items = items.Include(include);
+                items = includeQuery(items);
             }
 
             if (sortColumns.Count > 0)

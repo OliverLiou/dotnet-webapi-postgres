@@ -29,6 +29,7 @@ namespace DotnetWebapiPostgres.Interfaces
             string? querySearch,
             Expression<Func<TEntity, bool>>? predicate,
             List<(string, bool)> sortColumns,
-            params Expression<Func<TEntity, object>>[] includes);
+            Expression<Func<TEntity, bool>>? entityIds = null,
+            Func<IQueryable<TEntity>, IQueryable<TEntity>>? includeQuery = null);
     }
 }

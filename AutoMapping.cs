@@ -1,5 +1,6 @@
 using AutoMapper;
 using DotnetWebapiPostgres.DTOs.Requests.Data;
+using DotnetWebapiPostgres.DTOs.Responses.ChangeLog;
 using DotnetWebapiPostgres.DTOs.Responses.Data;
 using DotnetWebapiPostgres.DTOs.Responses.User;
 using DotnetWebapiPostgres.Models.Entities;
@@ -30,6 +31,17 @@ namespace DotnetWebapiPostgres
                 .ForMember(
                     destination => destination.AvatarUrl,
                     options => options.MapFrom<AvatarUrlResolver<UserListItemDto>>());
+            CreateMap<ChangeLogDetail, FieldChangeDto>();
+            CreateMap<ChangeLogEntry, RelatedTableDto>()
+                .ForMember(
+                    destination => destination.FieldChanges,
+                    options => options.MapFrom(source => source.ChangeLogDetails));
+            CreateMap<ChangeLog, ChangeLogEventDto>()
+                .ForMember(
+                    destination => destination.RelatedTables,
+                    options => options.MapFrom(source => source.ChangeLogEntries
+                        .OrderBy(entry => entry.ExecuteTime)
+                        .ThenBy(entry => entry.ChangeLogEntryId)));
 
             // CreateMap<, >().ReverseMap();
             #endregion
