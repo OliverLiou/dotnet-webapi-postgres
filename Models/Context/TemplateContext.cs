@@ -1,5 +1,6 @@
 namespace DotnetWebapiPostgres.Models.Context;
 
+using DotnetWebapiPostgres.Constants;
 using DotnetWebapiPostgres.Models.Entities;
 using DotnetWebapiPostgres.Models.EntityLogs;
 using Microsoft.EntityFrameworkCore;
@@ -50,11 +51,13 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
 
         builder.Entity<ChangeLog>(entity =>
         {
+            entity.Property(changeLog => changeLog.EditorUserId)
+                .IsRequired();
             entity.HasMany(changeLog => changeLog.ChangeLogEntries)
                 .WithOne(entry => entry.ChangeLog)
                 .HasForeignKey(entry => entry.ChangeLogId)
                 .OnDelete(DeleteBehavior.Cascade);
-            entity.HasIndex(changeLog => new { changeLog.EditorName, changeLog.ExecuteTime });
+            entity.HasIndex(changeLog => new { changeLog.EditorUserId, changeLog.ExecuteTime });
         });
 
         builder.Entity<ChangeLogEntry>(entity =>
@@ -95,7 +98,24 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
 
         builder.Entity<User>().HasData(adminUser);
 
-        // 3. Seed 49 test users so the total number of seeded users is 50. //預設密碼 "TestUser321!"
+        // 3. Seed internal system user for autonomous updates.
+        builder.Entity<User>().HasData(new User
+        {
+            Id = SystemUserConstants.SystemAutoUserId,
+            UserName = SystemUserConstants.SystemAutoUserName,
+            NormalizedUserName = SystemUserConstants.SystemAutoNormalizedUserName,
+            EmployeeName = SystemUserConstants.SystemAutoEmployeeName,
+            EmailConfirmed = false,
+            SecurityStamp = "00000000-0000-0000-0000-999999999998",
+            ConcurrencyStamp = SystemUserConstants.SystemAutoUserId,
+            IsActive = false,
+            CreatedAt = new DateTime(2026, 6, 22, 0, 0, 0, DateTimeKind.Utc),
+            LastLoginAt = null,
+            AvatarUrl = null,
+            PasswordHash = null
+        });
+
+        // 4. Seed 49 test users. There are 51 seeded users, but system_auto is hidden from user lists. //預設密碼 "TestUser321!"
         const string testPasswordHash = "AQAAAAIAAYagAAAAEIwA8cMNuEFYDSy4/7EylKm1rWfWfgi4IVc8YsDh7ZtB9ULuO2U6bhQyAC803SVPKA==";
         var seededUsers = new List<User>();
         var seededUserRoles = new List<IdentityUserRole<string>>();
@@ -133,7 +153,7 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
 
         builder.Entity<User>().HasData(seededUsers);
 
-        // 4. Seed UserRole (Assign User role to each test user)
+        // 5. Seed UserRole (Assign User role to each test user)
         builder.Entity<IdentityUserRole<string>>().HasData(new IdentityUserRole<string>
         {
             UserId = adminUserId,

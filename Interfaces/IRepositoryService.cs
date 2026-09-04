@@ -10,16 +10,16 @@ namespace DotnetWebapiPostgres.Interfaces
     {
         Task<TEntity?> GetDataWithIdAsync(object[] id, bool asNoTracking = false);
 
-        Task SaveSingleDataAsync(TEntity entity, string editorName);
+        Task SaveSingleDataAsync(TEntity entity, string editorUserId);
 
-        Task SaveMultipleDataAsync(List<TEntity> entities, string editorName);
+        Task SaveMultipleDataAsync(List<TEntity> entities, string editorUserId);
 
-        Task DeleteSingleDataAsync(object[] id, string editorName);
+        Task DeleteSingleDataAsync(object[] id, string editorUserId);
 
         /// <summary>
         /// 為已由外部流程保存的新增實體建立 Create 異動日誌。
         /// </summary>
-        Task CreateChangeLogAsync(TEntity entity, string editorName);
+        Task CreateChangeLogAsync(TEntity entity, string editorUserId);
 
         Task<List<TEntity>> GetAllDataAsync();
 

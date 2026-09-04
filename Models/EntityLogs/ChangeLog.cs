@@ -12,7 +12,7 @@ namespace DotnetWebapiPostgres.Models.EntityLogs
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int ChangeLogId { get; set; }
 
-        public string EditorName { get; set; } = string.Empty;
+        public string EditorUserId { get; set; } = string.Empty;
 
         public DateTime ExecuteTime { get; set; }
 

@@ -41,8 +41,9 @@ namespace DotnetWebapiPostgres.Services
             return await QueryByPrimaryKey(id).AsNoTracking().FirstOrDefaultAsync();
         }
 
-        public async Task SaveSingleDataAsync(TEntity entity, string editorName)
+        public async Task SaveSingleDataAsync(TEntity entity, string editorUserId)
         {
+            ValidateEditorUserId(editorUserId);
             var transaction = await BeginTransactionIfRequiredAsync();
             try
             {
@@ -60,7 +61,7 @@ namespace DotnetWebapiPostgres.Services
                         entity,
                         null,
                         _createAction,
-                        editorName,
+                        editorUserId,
                         executeTime,
                         includeAllFields: true,
                         isDelete: false);
@@ -72,7 +73,7 @@ namespace DotnetWebapiPostgres.Services
                         entity,
                         oldEntity,
                         _updateAction,
-                        editorName,
+                        editorUserId,
                         executeTime,
                         includeAllFields: false,
                         isDelete: false);
@@ -95,8 +96,9 @@ namespace DotnetWebapiPostgres.Services
             }
         }
 
-        public async Task SaveMultipleDataAsync(List<TEntity> entities, string editorName)
+        public async Task SaveMultipleDataAsync(List<TEntity> entities, string editorUserId)
         {
+            ValidateEditorUserId(editorUserId);
             if (entities.Count == 0)
             {
                 return;
@@ -127,7 +129,7 @@ namespace DotnetWebapiPostgres.Services
                         entity,
                         oldEntity,
                         _updateAction,
-                        editorName,
+                        editorUserId,
                         executeTime,
                         includeAllFields: false,
                         isDelete: false);
@@ -144,7 +146,7 @@ namespace DotnetWebapiPostgres.Services
                             entity,
                             null,
                             _createAction,
-                            editorName,
+                            editorUserId,
                             executeTime,
                             includeAllFields: true,
                             isDelete: false);
@@ -168,8 +170,9 @@ namespace DotnetWebapiPostgres.Services
             }
         }
 
-        public async Task DeleteSingleDataAsync(object[] id, string editorName)
+        public async Task DeleteSingleDataAsync(object[] id, string editorUserId)
         {
+            ValidateEditorUserId(editorUserId);
             ValidateKeyValueCount(id);
             var transaction = await BeginTransactionIfRequiredAsync();
             try
@@ -184,7 +187,7 @@ namespace DotnetWebapiPostgres.Services
                     snapshot,
                     snapshot,
                     _deleteAction,
-                    editorName,
+                    editorUserId,
                     DateTime.UtcNow,
                     includeAllFields: true,
                     isDelete: true);
@@ -209,13 +212,14 @@ namespace DotnetWebapiPostgres.Services
             }
         }
 
-        public async Task CreateChangeLogAsync(TEntity entity, string editorName)
+        public async Task CreateChangeLogAsync(TEntity entity, string editorUserId)
         {
+            ValidateEditorUserId(editorUserId);
             await RecordChangeAsync(
                 entity,
                 null,
                 _createAction,
-                editorName,
+                editorUserId,
                 DateTime.UtcNow,
                 includeAllFields: true,
                 isDelete: false);
@@ -349,6 +353,11 @@ namespace DotnetWebapiPostgres.Services
                 entity => GetPrimaryKeyValues(entity, keyProperties).SequenceEqual(keyValues));
         }
 
+        private static void ValidateEditorUserId(string editorUserId)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(editorUserId);
+        }
+
         /// <summary>
         /// 紀錄一次異動：建立/取得共用 ChangeLog，並新增一個 ChangeLogEntry（含欄位明細）。
         /// </summary>
@@ -356,7 +365,7 @@ namespace DotnetWebapiPostgres.Services
             TEntity currentEntity,
             TEntity? oldEntity,
             string action,
-            string editorName,
+            string editorUserId,
             DateTime executeTime,
             bool includeAllFields,
             bool isDelete)
@@ -375,11 +384,11 @@ namespace DotnetWebapiPostgres.Services
 
             var changeLog = ChangeLogScope.BindCurrent(
                 _context,
-                editorName,
+                editorUserId,
                 executeTime)
                 ?? new ChangeLog
                 {
-                    EditorName = editorName,
+                    EditorUserId = editorUserId,
                     ExecuteTime = executeTime
                 };
 

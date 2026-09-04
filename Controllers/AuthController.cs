@@ -21,14 +21,12 @@ namespace DotnetWebapiPostgres.Controllers
         IJwtService jwtService,
         IAuthService authService,
         IUserService userService,
-        IConfiguration configuration,
         ILogger<AuthController> logger,
         IOptions<JwtSettings> jwtOptions) : ControllerBase
     {
         private readonly IJwtService _jwtService = jwtService;
         private readonly IAuthService _authService = authService;
         private readonly IUserService _userService = userService;
-        private readonly string _systemUserName = configuration["SystemName"] ?? "System";
         private readonly ILogger<AuthController> _logger = logger;
         private readonly JwtSettings _jwtSettings = jwtOptions.Value;
 
@@ -49,7 +47,11 @@ namespace DotnetWebapiPostgres.Controllers
             }
 
             // 透過 UserService 建立或更新使用者資料，並更新最後登入時間
-            var user = await _userService.CreateOrUpdateUserOnLoginAsync(userName, adUserInfo, _systemUserName);
+            var systemAutoUser = await _userService.GetSystemAutoUserAsync();
+            var user = await _userService.CreateOrUpdateUserOnLoginAsync(
+                userName,
+                adUserInfo,
+                systemAutoUser.Id);
 
             // 生成 JWT token
             var expiryInHours = _jwtSettings.ExpiryInHours;
@@ -82,7 +84,8 @@ namespace DotnetWebapiPostgres.Controllers
             }
 
             // 更新最後登入時間
-            await _userService.UpdateLastLoginTimeAsync(user, _systemUserName);
+            var systemAutoUser = await _userService.GetSystemAutoUserAsync();
+            await _userService.UpdateLastLoginTimeAsync(user, systemAutoUser.Id);
 
             // 生成 JWT token
             var accessToken = _jwtService.GenerateToken(user, _jwtSettings.ExpiryInHours, JwtTokenTypes.Access);

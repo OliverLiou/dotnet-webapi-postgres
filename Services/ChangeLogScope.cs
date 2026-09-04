@@ -14,7 +14,7 @@ public sealed class ChangeLogScope : IDisposable
     private readonly ChangeLogScope? _previous;
     private readonly ChangeLog _changeLog = new();
     private DbContext? _ownerContext;
-    private string? _editorName;
+    private string? _editorUserId;
 
     private ChangeLogScope(ChangeLogScope? previous)
     {
@@ -36,7 +36,7 @@ public sealed class ChangeLogScope : IDisposable
     /// </summary>
     internal static ChangeLog? BindCurrent(
         DbContext context,
-        string editorName,
+        string editorUserId,
         DateTime executeTime)
     {
         var scope = _current.Value;
@@ -48,8 +48,8 @@ public sealed class ChangeLogScope : IDisposable
         if (scope._ownerContext == null)
         {
             scope._ownerContext = context;
-            scope._editorName = editorName;
-            scope._changeLog.EditorName = editorName;
+            scope._editorUserId = editorUserId;
+            scope._changeLog.EditorUserId = editorUserId;
             scope._changeLog.ExecuteTime = executeTime;
             return scope._changeLog;
         }
@@ -60,7 +60,7 @@ public sealed class ChangeLogScope : IDisposable
                 "The current ChangeLogScope cannot be used by multiple DbContext instances.");
         }
 
-        if (!string.Equals(scope._editorName, editorName, StringComparison.Ordinal))
+        if (!string.Equals(scope._editorUserId, editorUserId, StringComparison.Ordinal))
         {
             throw new InvalidOperationException(
                 "The current ChangeLogScope cannot contain changes from multiple editors.");

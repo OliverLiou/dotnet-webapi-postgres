@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using AutoMapper;
 using DotnetWebapiPostgres.DTOs.Requests.Data;
 using DotnetWebapiPostgres.DTOs.Responses.Data;
+using DotnetWebapiPostgres.Extensions;
 using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Models.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
-using System.Security.Claims;
 using System.Linq.Expressions;
 
 namespace DotnetWebapiPostgres.Controllers
@@ -38,10 +38,10 @@ namespace DotnetWebapiPostgres.Controllers
         [SwaggerOperation(Summary = "儲存單筆 Table1", Description = "建立或更新單筆 Table1 資料")]
         public async Task<IActionResult> Table1SingleSave([FromBody] Table1Request table1Request)
         {
-            var editorName = GetCurrentUserNameFromToken();
+            var editorUserId = User.GetRequiredUserId();
 
             var table1 = _mapper.Map<Table1>(table1Request);
-            await _table1RepositoryService.SaveSingleDataAsync(table1, editorName);
+            await _table1RepositoryService.SaveSingleDataAsync(table1, editorUserId);
 
             return Ok();
         }
@@ -50,9 +50,9 @@ namespace DotnetWebapiPostgres.Controllers
         [SwaggerOperation(Summary = "儲存多筆 Table1", Description = "批次建立或更新多筆 Table1 資料")]
         public async Task<IActionResult> Table1MutipleSave([FromBody] List<Table1Request> table1Requests)
         {
-            var editorName = GetCurrentUserNameFromToken();
+            var editorUserId = User.GetRequiredUserId();
             var table1s = _mapper.Map<List<Table1>>(table1Requests);
-            await _table1RepositoryService.SaveMultipleDataAsync(table1s, editorName);
+            await _table1RepositoryService.SaveMultipleDataAsync(table1s, editorUserId);
             return Ok();
         }
 
@@ -60,8 +60,8 @@ namespace DotnetWebapiPostgres.Controllers
         [SwaggerOperation(Summary = "刪除 Table1", Description = "依據 Table1 ID 刪除指定的 Table1 資料")]
         public async Task<IActionResult> DeleteTable1Data(int table1Id)
         {
-            var editorName = GetCurrentUserNameFromToken();
-            await _table1RepositoryService.DeleteSingleDataAsync([table1Id], editorName);
+            var editorUserId = User.GetRequiredUserId();
+            await _table1RepositoryService.DeleteSingleDataAsync([table1Id], editorUserId);
 
             return Ok();
         }
@@ -89,15 +89,5 @@ namespace DotnetWebapiPostgres.Controllers
         }
         #endregion
 
-        /// <summary>
-        /// 取得當前 JWT Token 的使用者名稱，供 RepositoryService 的 ChangeLog 紀錄使用
-        /// </summary>
-        private string GetCurrentUserNameFromToken()
-        {
-            var nameClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Name)
-                ?? throw new InvalidOperationException("JWT Token does not contain Name Claim");
-
-            return nameClaim.Value;
-        }
     }
 }

@@ -38,6 +38,12 @@ namespace DotnetWebapiPostgres
                     options => options.MapFrom(source => source.ChangeLogDetails));
             CreateMap<ChangeLog, ChangeLogEventDto>()
                 .ForMember(
+                    destination => destination.EditorName,
+                    options => options.Ignore())
+                .ForMember(
+                    destination => destination.EditorAvatarUrl,
+                    options => options.Ignore())
+                .ForMember(
                     destination => destination.RelatedTables,
                     options => options.MapFrom(source => source.ChangeLogEntries
                         .OrderBy(entry => entry.ExecuteTime)

@@ -16,6 +16,7 @@ using DotnetWebapiPostgres.Models.Entities;
 using DotnetWebapiPostgres.DTOs.Responses.User;
 using DotnetWebapiPostgres.DTOs.Requests.User;
 using DotnetWebapiPostgres.Settings;
+using DotnetWebapiPostgres.Constants;
 
 namespace DotnetWebapiPostgres.Services
 {
@@ -46,7 +47,7 @@ namespace DotnetWebapiPostgres.Services
         /// <summary>
         /// AD 登入成功後，建立或更新使用者資料，並更新最後登入時間
         /// </summary>
-        public async Task<User> CreateOrUpdateUserOnLoginAsync(string userName, AdUserInfoDto adUserInfo, string systemUserName)
+        public async Task<User> CreateOrUpdateUserOnLoginAsync(string userName, AdUserInfoDto adUserInfo, string editorUserId)
         {
             // 1. 查詢 DB 是否已有該使用者
             var user = await _authService.GetUserByUserNameAsync(userName);
@@ -58,9 +59,20 @@ namespace DotnetWebapiPostgres.Services
             user.LastLoginAt = DateTime.UtcNow;
 
             // 4. 呼叫 Repository 儲存實體
-            await _userRepository.SaveSingleDataAsync(user, systemUserName);
+            await _userRepository.SaveSingleDataAsync(user, editorUserId);
 
             return user;
+        }
+
+        /// <summary>
+        /// 取得系統自主更新專用的內部使用者。
+        /// </summary>
+        public async Task<User> GetSystemAutoUserAsync()
+        {
+            return await _userManager.Users
+                .AsNoTracking()
+                .SingleOrDefaultAsync(user => user.Id == SystemUserConstants.SystemAutoUserId)
+                ?? throw new InvalidOperationException("找不到 system_auto 系統使用者");
         }
 
         /// <summary>
@@ -83,7 +95,7 @@ namespace DotnetWebapiPostgres.Services
         /// <summary>
         /// 更新目前登入使用者的個人資料
         /// </summary>
-        public async Task UpdateMyProfileAsync(string userId, UpdateMyProfileRequest request, string editorName)
+        public async Task UpdateMyProfileAsync(string userId, UpdateMyProfileRequest request, string editorUserId)
         {
             var user = await _userRepository.GetDataWithIdAsync([userId])
                 ?? throw new KeyNotFoundException("查無此使用者");
@@ -91,13 +103,13 @@ namespace DotnetWebapiPostgres.Services
             user.EmployeeName = request.EmployeeName;
             user.PhoneNumber = request.PhoneNumber;
 
-            await _userRepository.SaveSingleDataAsync(user, editorName);
+            await _userRepository.SaveSingleDataAsync(user, editorUserId);
         }
 
         /// <summary>
         /// 上傳使用者大頭貼：驗證檔案大小/副檔名，轉檔為 WebP 儲存至外部目錄，更新 User.AvatarUrl，回傳相對路徑
         /// </summary>
-        public async Task<string> UploadAvatarAsync(string userId, IFormFile file, string editorName)
+        public async Task<string> UploadAvatarAsync(string userId, IFormFile file, string editorUserId)
         {
             if (file == null || file.Length == 0)
                 throw new ArgumentException("未選擇檔案或檔案為空");
@@ -149,7 +161,7 @@ namespace DotnetWebapiPostgres.Services
 
             var relativePath = $"{_avatarSettings.RequestPath}/{fileName}";
             user.AvatarUrl = relativePath;
-            await _userRepository.SaveSingleDataAsync(user, editorName);
+            await _userRepository.SaveSingleDataAsync(user, editorUserId);
 
             return relativePath;
         }
@@ -157,7 +169,7 @@ namespace DotnetWebapiPostgres.Services
         /// <summary>
         /// 管理員建立本機使用者並指派角色
         /// </summary>
-        public async Task<string> CreateUserByAdminAsync(CreateUserByAdminRequest request, string editorName)
+        public async Task<string> CreateUserByAdminAsync(CreateUserByAdminRequest request, string editorUserId)
         {
             if (string.IsNullOrWhiteSpace(request.UserName))
             {
@@ -214,7 +226,7 @@ namespace DotnetWebapiPostgres.Services
                     throw new ArgumentException(errorMessage);
                 }
 
-                await _userRepository.CreateChangeLogAsync(user, editorName);
+                await _userRepository.CreateChangeLogAsync(user, editorUserId);
 
                 var userRoles = requestedRoles
                     .Select(roleName => new IdentityUserRole<string>
@@ -223,7 +235,7 @@ namespace DotnetWebapiPostgres.Services
                         RoleId = roleMap[roleName]
                     })
                     .ToList();
-                await _userRoleRepository.SaveMultipleDataAsync(userRoles, editorName);
+                await _userRoleRepository.SaveMultipleDataAsync(userRoles, editorUserId);
 
                 await transaction.CommitAsync();
                 return user.Id;
@@ -238,7 +250,7 @@ namespace DotnetWebapiPostgres.Services
         /// <summary>
         /// 管理員更新使用者基本資料與角色權限
         /// </summary>
-        public async Task UpdateUserByAdminAsync(string userId, AdminUpdateUserRequest request, string editorName)
+        public async Task UpdateUserByAdminAsync(string userId, AdminUpdateUserRequest request, string editorUserId)
         {
             var user = await _userRepository.GetDataWithIdAsync([userId])
                 ?? throw new KeyNotFoundException("查無此使用者");
@@ -268,13 +280,13 @@ namespace DotnetWebapiPostgres.Services
                     : _userManager.NormalizeEmail(request.Email);
                 user.PhoneNumber = request.PhoneNumber;
                 user.IsActive = request.IsActive;
-                await _userRepository.SaveSingleDataAsync(user, editorName);
+                await _userRepository.SaveSingleDataAsync(user, editorUserId);
 
                 foreach (var name in rolesToRemoveNames)
                 {
                     if (roleMap.TryGetValue(name, out var roleId))
                     {
-                        await _userRoleRepository.DeleteSingleDataAsync([userId, roleId], editorName);
+                        await _userRoleRepository.DeleteSingleDataAsync([userId, roleId], editorUserId);
                     }
                 }
 
@@ -293,7 +305,7 @@ namespace DotnetWebapiPostgres.Services
 
                 if (userRolesToAdd.Count > 0)
                 {
-                    await _userRoleRepository.SaveMultipleDataAsync(userRolesToAdd, editorName);
+                    await _userRoleRepository.SaveMultipleDataAsync(userRolesToAdd, editorUserId);
                 }
 
                 await transaction.CommitAsync();
@@ -369,10 +381,10 @@ namespace DotnetWebapiPostgres.Services
         /// <summary>
         /// 更新使用者最後登入時間
         /// </summary>
-        public async Task UpdateLastLoginTimeAsync(User user, string systemUserName)
+        public async Task UpdateLastLoginTimeAsync(User user, string editorUserId)
         {
             user.LastLoginAt = DateTime.UtcNow;
-            await _userRepository.SaveSingleDataAsync(user, systemUserName);
+            await _userRepository.SaveSingleDataAsync(user, editorUserId);
         }
 
         /// <summary>

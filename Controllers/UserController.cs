@@ -5,10 +5,12 @@ using System.Linq.Expressions;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using AutoMapper;
+using DotnetWebapiPostgres.Constants;
 using DotnetWebapiPostgres.DTOs.Requests.User;
 using DotnetWebapiPostgres.DTOs.Responses;
 using DotnetWebapiPostgres.DTOs.Responses.Data;
 using DotnetWebapiPostgres.DTOs.Responses.User;
+using DotnetWebapiPostgres.Extensions;
 using DotnetWebapiPostgres.Interfaces;
 using DotnetWebapiPostgres.Models.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -44,11 +46,13 @@ namespace DotnetWebapiPostgres.Controllers
         public async Task<ActionResult<PagedResult<UserListItemDto>>> FindUsers(int currentPage, int pageSize, string? querySearch)
         {
             var sortColumns = new List<(string PropertyName, bool IsAscending)> { ("CreatedAt", false) };
+            Expression<Func<User, bool>> excludeSystemAuto =
+                user => user.Id != SystemUserConstants.SystemAutoUserId;
             var (items, totalCount) = await _userRepositoryService.FindDataAsync(
                 currentPage,
                 pageSize,
                 querySearch,
-                null,
+                excludeSystemAuto,
                 sortColumns,
                 includeQuery: query => query.Include(user => user.Roles));
 
@@ -70,8 +74,7 @@ namespace DotnetWebapiPostgres.Controllers
 
             try
             {
-                var editorName = GetCurrentUserNameFromToken();
-                await _userService.UpdateMyProfileAsync(userId, request, editorName);
+                await _userService.UpdateMyProfileAsync(userId, request, userId);
                 return Ok();
             }
             catch (KeyNotFoundException ex)
@@ -87,8 +90,8 @@ namespace DotnetWebapiPostgres.Controllers
         {
             try
             {
-                var editorName = GetCurrentUserNameFromToken();
-                var userId = await _userService.CreateUserByAdminAsync(request, editorName);
+                var editorUserId = User.GetRequiredUserId();
+                var userId = await _userService.CreateUserByAdminAsync(request, editorUserId);
                 return StatusCode(StatusCodes.Status201Created, new { UserId = userId });
             }
             catch (ArgumentException ex)
@@ -104,8 +107,8 @@ namespace DotnetWebapiPostgres.Controllers
         {
             try
             {
-                var editorName = GetCurrentUserNameFromToken();
-                await _userService.UpdateUserByAdminAsync(userId, request, editorName);
+                var editorUserId = User.GetRequiredUserId();
+                await _userService.UpdateUserByAdminAsync(userId, request, editorUserId);
                 return Ok();
             }
             catch (KeyNotFoundException ex)
@@ -124,8 +127,8 @@ namespace DotnetWebapiPostgres.Controllers
         {
             try
             {
-                var editorName = GetCurrentUserNameFromToken();
-                var avatarUrl = await _userService.UploadAvatarAsync(userId, file, editorName);
+                var editorUserId = User.GetRequiredUserId();
+                var avatarUrl = await _userService.UploadAvatarAsync(userId, file, editorUserId);
                 return Ok(new { AvatarUrl = avatarUrl });
             }
             catch (KeyNotFoundException ex)
@@ -178,15 +181,5 @@ namespace DotnetWebapiPostgres.Controllers
             return Ok(userInfo);
         }
 
-        /// <summary>
-        /// 取得當前 JWT Token 的使用者名稱，供 RepositoryService 的 ChangeLog 紀錄使用
-        /// </summary>
-        private string GetCurrentUserNameFromToken()
-        {
-            var nameClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Name)
-                ?? throw new InvalidOperationException("JWT Token does not contain Name Claim");
-
-            return nameClaim.Value;
-        }
     }
 }

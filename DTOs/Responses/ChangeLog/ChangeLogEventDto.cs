@@ -29,7 +29,9 @@ public class RelatedTableDto
 /// </summary>
 public class ChangeLogEventDto
 {
-    public string EditorName { get; set; } = string.Empty;
+    public string? EditorName { get; set; }
+
+    public string? EditorAvatarUrl { get; set; }
 
     public DateTime ExecuteTime { get; set; }
 
