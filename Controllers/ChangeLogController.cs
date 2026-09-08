@@ -35,7 +35,9 @@ namespace DotnetWebapiPostgres.Controllers
         {
             var entityKeyJson = JsonSerializer.Serialize(new object[] { userId });
             Expression<Func<ChangeLog, bool>> entityIds = changeLog =>
-                changeLog.ChangeLogEntries.Any(entry => entry.EntityName == nameof(User) && entry.EntityKeyJson == entityKeyJson);
+                changeLog.ChangeLogEntries.Any(entry => entry.ChangeLogEntryRelations.Any(relation =>
+                    relation.RelatedEntityName == nameof(User) &&
+                    relation.RelatedEntityKeyJson == entityKeyJson));
 
             Expression<Func<ChangeLog, IEnumerable<ChangeLogEntry>>> include = changeLog => changeLog.ChangeLogEntries;
             Expression<Func<ChangeLogEntry, IEnumerable<ChangeLogDetail>>> thenInclude = entry => entry.ChangeLogDetails;

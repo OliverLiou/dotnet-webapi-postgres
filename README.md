@@ -80,15 +80,17 @@ dotnet run
 ## 核心機制
 
 ### 自動稽核日誌 (Audit Log)
-為確保資料異動的安全與可追溯性，樣板設計了**泛型稽核日誌機制**：
-1. **日誌約束介面**：所有日誌類別需實作 `ILogInterface`，用以規範 `EditorName` (異動者)、`ExecuteTime` (執行時間) 與 `MethodName` (操作類型)。
-2. **Repository 攔截**：透過實作 `IRepositoryService<T, TLog>` 的 `RepositoryService`。當呼叫 `SaveSingleDataAsync`、`SaveMultipleDataAsync` 或 `DeleteSingleDataAsync` 時，系統會在**同一個資料庫交易 (Transaction) 內**：
-   - 執行業務資料的寫入/修改/刪除。
-   - 自動透過 AutoMapper 將變更後的 Entity 對應轉換成 `TLog` 稽核實體並寫入日誌表。
-   - 確保兩者同時成功或失敗（Atomicity）。
+為確保資料異動的安全與可追溯性，`RepositoryService<TEntity>` 會在新增、更新及刪除資料時建立 `ChangeLog`、`ChangeLogEntry` 與欄位層級的 `ChangeLogDetail`。
+
+每個 `ChangeLogEntry` 也會建立 `ChangeLogEntryRelation`：
+- 記錄異動實體自身，以及 EF Core 模型中以主鍵為目標的直接外鍵關聯。
+- 使用 `RelatedEntityName` 與 `RelatedEntityKeyJson` 共同辨識關聯，避免不同 Entity 使用相同鍵值時互相混淆，並支援複合主鍵。
+- 更新資料時記錄更新前後關聯的聯集，因此外鍵改綁後，新舊關聯對象都能查到該次異動。
+- 不遞迴追蹤間接關聯，也不會回填 migration 建立前的既有異動紀錄。
+
 
 > [!IMPORTANT]
-> 進行任何資料寫入操作時，必須傳入 `editorName` 以利系統準確追蹤異動者身分。
+> 進行任何資料寫入操作時，必須傳入 `editorUserId` 以準確追蹤異動者身分。
 
 ## API 端點說明
 

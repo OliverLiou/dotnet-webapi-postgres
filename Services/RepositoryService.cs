@@ -399,7 +399,8 @@ namespace DotnetWebapiPostgres.Services
                 Action = action,
                 EntityKeyJson = SerializeEntityKey(currentEntity),
                 ExecuteTime = executeTime,
-                ChangeLogDetails = details
+                ChangeLogDetails = details,
+                ChangeLogEntryRelations = BuildChangeLogEntryRelations(currentEntity, oldEntity)
             };
             changeLog.ChangeLogEntries.Add(changeLogEntry);
 
@@ -489,6 +490,94 @@ namespace DotnetWebapiPostgres.Services
 
         private string SerializeEntityKey(TEntity entity) =>
             JsonSerializer.Serialize(GetPrimaryKeyValues(entity));
+
+        private List<ChangeLogEntryRelation> BuildChangeLogEntryRelations(
+            TEntity currentEntity,
+            TEntity? oldEntity)
+        {
+            var entityType = _context.Model.FindEntityType(typeof(TEntity))
+                ?? throw new InvalidOperationException(
+                    $"Entity type {typeof(TEntity).Name} is not part of the model.");
+            var relationKeys = new HashSet<(string EntityName, string EntityKeyJson)>();
+
+            AddChangeLogEntryRelationKeys(relationKeys, entityType, currentEntity);
+            if (oldEntity != null)
+            {
+                AddChangeLogEntryRelationKeys(relationKeys, entityType, oldEntity);
+            }
+
+            return relationKeys
+                .Select(relation => new ChangeLogEntryRelation
+                {
+                    RelatedEntityName = relation.EntityName,
+                    RelatedEntityKeyJson = relation.EntityKeyJson
+                })
+                .ToList();
+        }
+
+        private void AddChangeLogEntryRelationKeys(
+            ISet<(string EntityName, string EntityKeyJson)> relationKeys,
+            IEntityType entityType,
+            TEntity entity)
+        {
+            var primaryKey = entityType.FindPrimaryKey()
+                ?? throw new InvalidOperationException(
+                    $"Entity type {entityType.ClrType.Name} does not have a primary key defined.");
+
+            if (TryGetPropertyValues(entity, primaryKey.Properties, out var primaryKeyValues))
+            {
+                relationKeys.Add((
+                    entityType.ClrType.Name,
+                    JsonSerializer.Serialize(primaryKeyValues)));
+            }
+
+            foreach (var foreignKey in entityType.GetForeignKeys())
+            {
+                if (!foreignKey.PrincipalKey.IsPrimaryKey() ||
+                    !TryGetPropertyValues(entity, foreignKey.Properties, out var foreignKeyValues) ||
+                    foreignKeyValues.Any(value => value == null))
+                {
+                    continue;
+                }
+
+                relationKeys.Add((
+                    foreignKey.PrincipalEntityType.ClrType.Name,
+                    JsonSerializer.Serialize(foreignKeyValues)));
+            }
+        }
+
+        private bool TryGetPropertyValues(
+            TEntity entity,
+            IReadOnlyList<IProperty> properties,
+            out object?[] values)
+        {
+            values = new object?[properties.Count];
+            for (var index = 0; index < properties.Count; index++)
+            {
+                var property = properties[index];
+                if (property.PropertyInfo != null)
+                {
+                    values[index] = property.PropertyInfo.GetValue(entity);
+                    continue;
+                }
+
+                if (property.FieldInfo != null)
+                {
+                    values[index] = property.FieldInfo.GetValue(entity);
+                    continue;
+                }
+
+                var entityEntry = _context.Entry(entity);
+                if (entityEntry.State == EntityState.Detached)
+                {
+                    return false;
+                }
+
+                values[index] = entityEntry.Property(property.Name).CurrentValue;
+            }
+
+            return true;
+        }
 
         private static IReadOnlyList<TrackedField<TEntity>> BuildTrackedFields(
             TemplateContext context)

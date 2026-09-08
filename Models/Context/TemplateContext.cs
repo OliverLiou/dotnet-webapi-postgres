@@ -16,6 +16,7 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
     public DbSet<ChangeLog> ChangeLog { get; set; } = null!;
     public DbSet<ChangeLogEntry> ChangeLogEntry { get; set; } = null!;
     public DbSet<ChangeLogDetail> ChangeLogDetail { get; set; } = null!;
+    public DbSet<ChangeLogEntryRelation> ChangeLogEntryRelation { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -66,7 +67,26 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
                 .WithOne(detail => detail.ChangeLogEntry)
                 .HasForeignKey(detail => detail.ChangeLogEntryId)
                 .OnDelete(DeleteBehavior.Cascade);
+            entity.HasMany(entry => entry.ChangeLogEntryRelations)
+                .WithOne(relation => relation.ChangeLogEntry)
+                .HasForeignKey(relation => relation.ChangeLogEntryId)
+                .OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(entry => new { entry.EntityName, entry.EntityKeyJson, entry.ExecuteTime });
+        });
+
+        builder.Entity<ChangeLogEntryRelation>(entity =>
+        {
+            entity.HasKey(relation => new
+            {
+                relation.ChangeLogEntryId,
+                relation.RelatedEntityName,
+                relation.RelatedEntityKeyJson
+            });
+            entity.HasIndex(relation => new
+            {
+                relation.RelatedEntityName,
+                relation.RelatedEntityKeyJson
+            });
         });
 
         // 1. Seed Roles (Admin and User)

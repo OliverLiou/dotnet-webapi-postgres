@@ -25,5 +25,7 @@ namespace DotnetWebapiPostgres.Models.EntityLogs
         public ChangeLog ChangeLog { get; set; } = null!;
 
         public ICollection<ChangeLogDetail> ChangeLogDetails { get; set; } = [];
+
+        public ICollection<ChangeLogEntryRelation> ChangeLogEntryRelations { get; set; } = [];
     }
 }
