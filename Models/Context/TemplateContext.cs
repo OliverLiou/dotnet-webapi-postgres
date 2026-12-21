@@ -22,8 +22,15 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
     {
         base.OnModelCreating(builder);
 
-        // 自訂 Identity User 和 Role 的資料表名稱
-        builder.Entity<User>(entity => { entity.ToTable("User"); });
+        // 自訂 Identity User 和 Role 的資料表名稱。
+        // Identity 基底類別的欄位無法直接加 [Comment]，在此以 HasComment 設定異動紀錄顯示的中文名稱。
+        builder.Entity<User>(entity =>
+        {
+            entity.ToTable("User");
+            entity.Property(user => user.UserName).HasComment("登入帳號");
+            entity.Property(user => user.Email).HasComment("Email");
+            entity.Property(user => user.PhoneNumber).HasComment("電話號碼");
+        });
         builder.Entity<Role>(entity =>
         {
             entity.ToTable("Role");
@@ -35,7 +42,12 @@ public class TemplateContext(DbContextOptions<TemplateContext> options) : Identi
         builder.Entity<IdentityUserToken<string>>().ToTable("UserToken");
         builder.Entity<IdentityUserLogin<string>>().ToTable("UserLogin");
         builder.Entity<IdentityRoleClaim<string>>().ToTable("RoleClaim");
-        builder.Entity<IdentityUserRole<string>>().ToTable("UserRole");
+        builder.Entity<IdentityUserRole<string>>(entity =>
+        {
+            entity.ToTable("UserRole", table => table.HasComment("使用者角色"));
+            entity.Property(userRole => userRole.UserId).HasComment("使用者");
+            entity.Property(userRole => userRole.RoleId).HasComment("角色");
+        });
 
         builder.Entity<User>()
             .HasMany(user => user.Roles)

@@ -84,6 +84,7 @@ builder.Services.AddControllers()
 
 builder.Services.AddScoped(typeof(IRepositoryService<>), typeof(RepositoryService<>));
 builder.Services.AddScoped<ChangeLogDiffService>();
+builder.Services.AddScoped<IChangeLogQueryService, ChangeLogQueryService>();
 builder.Services.AddScoped<ILogicService, LogicService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAvatarUrlBuilder, AvatarUrlBuilder>();
