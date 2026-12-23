@@ -1,6 +1,6 @@
 <div align="center">
 
-# Oliver DotNet Web API PostgreSQL Template
+# Oliver DotNet Web API Starter
 *基於 .NET 10 與 PostgreSQL 的企業級後端 API 開發樣板*
 
 [特色功能](#特色功能) • [快速開始](#快速開始) • [專案架構](#專案架構) • [核心機制](#核心機制) • [API 端點說明](#api-端點說明) • [範本安裝](#範本安裝)
@@ -26,8 +26,8 @@
 ### 1. 取得專案原始碼 (Git Clone)
 首先，將本專案複製到您的本地端：
 ```bash
-git clone https://github.com/OliverLiou/dotnet-webapi-postgres.git
-cd dotnet-webapi-postgres
+git clone https://github.com/OliverLiou/dotnet-webapi-starter.git
+cd dotnet-webapi-starter
 ```
 
 ### 2. 設定環境參數
@@ -41,8 +41,9 @@ cp appsettings.template.jsonc appsettings.json
 - **LdapSettings**: 若需要使用 AD 登入驗證，設定 AD 伺服器與服務帳號。
 
 ### 3. 進行資料庫遷移 (EF Core Migrations)
-確保您的電腦上已安裝 `dotnet-ef` 工具。在專案目錄下執行以下指令以套用資料庫 Schema：
+確保您的電腦上已安裝 `dotnet-ef` 工具。在專案目錄下執行以下指令以建立初始遷移並套用資料庫 Schema：
 ```bash
+dotnet ef migrations add InitialCreate
 dotnet ef database update
 ```
 
@@ -66,7 +67,7 @@ dotnet run
 ├── Middlewares/          # 中介軟體層 (全域異常捕獲、Claims 轉換)
 ├── Migrations/           # Entity Framework Core 資料庫遷移檔案
 ├── Models/               # 資料實體與 DbContext 
-│   ├── Context/          # Database Context (TemplateContext)
+│   ├── Context/          # Database Context (AppDbContext)
 │   ├── Entities/         # 資料庫 Table 實體 (User, Role, Table1 等)
 │   └── EntityLogs/       # 稽核日誌實體 (UserLog, Table1Log 等)
 ├── Properties/           # 專案執行檔與 Port 連接埠配置
@@ -74,7 +75,7 @@ dotnet run
 ├── Settings/             # 系統強型別配置類別 (JwtSettings, LdapSettings)
 ├── AutoMapping.cs        # AutoMapper 物件映射設定檔
 ├── Program.cs            # 應用程式啟動點與服務容器註冊中心
-└── DotnetWebapiPostgres.csproj # .NET 專案檔
+└── DotnetWebapiStarter.csproj # .NET 專案檔
 ```
 
 ## 核心機制
@@ -127,7 +128,7 @@ dotnet run
 ```bash
 dotnet new install .
 ```
-安裝成功後，可以在範本清單中看到 `oliver-webapi-postgres` 範本。
+安裝成功後，可以在範本清單中看到 `oliver-webapi-starter` 範本。
 
 > [!NOTE]
 > 若未來需要解除安裝本樣板，可執行以下指令：
@@ -138,6 +139,6 @@ dotnet new install .
 ### 2. 使用樣板建立新專案
 在您想要建立專案的目標目錄下，執行：
 ```bash
-dotnet new oliver-webapi-postgres -n YourProjectName
+dotnet new oliver-webapi-starter -n YourProjectName
 ```
 此命令會自動以您的專案名稱替換所有的命名空間（Namespace）與專案檔名。

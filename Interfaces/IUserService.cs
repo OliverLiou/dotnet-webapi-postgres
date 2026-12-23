@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.DTOs.Responses.User;
-using DotnetWebapiPostgres.DTOs.Requests.User;
+using DotnetWebapiStarter.Models.Entities;
+using DotnetWebapiStarter.DTOs.Responses.User;
+using DotnetWebapiStarter.DTOs.Requests.User;
 
-namespace DotnetWebapiPostgres.Interfaces
+namespace DotnetWebapiStarter.Interfaces
 {
     /// <summary>
     /// 使用者業務邏輯服務介面

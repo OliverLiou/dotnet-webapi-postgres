@@ -1,7 +1,7 @@
 using System.Globalization;
-using DotnetWebapiPostgres.Models.EntityLogs;
+using DotnetWebapiStarter.Models.EntityLogs;
 
-namespace DotnetWebapiPostgres.Services;
+namespace DotnetWebapiStarter.Services;
 
 /// <summary>
 /// 計算 Entity 前後值的差異明細。純邏輯、不依賴資料庫。

@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.Models.EntityLogs
+namespace DotnetWebapiStarter.Models.EntityLogs
 {
     /// <summary>
     /// 異動項目所關聯 Entity 的識別資訊。

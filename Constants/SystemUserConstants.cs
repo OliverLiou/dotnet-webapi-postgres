@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.Constants;
+namespace DotnetWebapiStarter.Constants;
 
 public static class SystemUserConstants
 {

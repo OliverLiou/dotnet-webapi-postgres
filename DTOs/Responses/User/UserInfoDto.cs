@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.DTOs.Responses.User
+namespace DotnetWebapiStarter.DTOs.Responses.User
 {
     public class UserInfoDto
     {

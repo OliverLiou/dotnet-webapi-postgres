@@ -1,7 +1,7 @@
-using DotnetWebapiPostgres.Models.EntityLogs;
+using DotnetWebapiStarter.Models.EntityLogs;
 using Microsoft.EntityFrameworkCore;
 
-namespace DotnetWebapiPostgres.Services;
+namespace DotnetWebapiStarter.Services;
 
 /// <summary>
 /// 以 AsyncLocal 提供目前操作共用的 <see cref="ChangeLog"/>，

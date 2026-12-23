@@ -1,15 +1,15 @@
 using System.ComponentModel.DataAnnotations;
-using DotnetWebapiPostgres.Models.EntityLogs;
+using DotnetWebapiStarter.Models.EntityLogs;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace DotnetWebapiPostgres.Models.Entities
+namespace DotnetWebapiStarter.Models.Entities
 {
     /// <summary>
     /// 使用者的實體類別
     /// </summary>
     /// <remarks>
-    /// 異動紀錄的欄位中文名稱取自 [Comment]（IdentityUser 基底欄位在 TemplateContext 以 HasComment 設定），
+    /// 異動紀錄的欄位中文名稱取自 [Comment]（IdentityUser 基底欄位在 AppDbContext 以 HasComment 設定），
     /// 外鍵指向本表時以 [DisplayColumn] 指定的欄位顯示名稱。
     /// </remarks>
     [Comment("使用者")]

@@ -1,13 +1,13 @@
-namespace DotnetWebapiPostgres.Models.Context;
+namespace DotnetWebapiStarter.Models.Context;
 
-using DotnetWebapiPostgres.Constants;
-using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.Models.EntityLogs;
+using DotnetWebapiStarter.Constants;
+using DotnetWebapiStarter.Models.Entities;
+using DotnetWebapiStarter.Models.EntityLogs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
-public class TemplateContext(DbContextOptions<TemplateContext> options) : IdentityDbContext<User, Role, string>(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<User, Role, string>(options)
 {
     //Entities Table
     public DbSet<Table1> Table1 { get; set; } = null!;

@@ -2,9 +2,9 @@ using System;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
-using DotnetWebapiPostgres.Interfaces;
+using DotnetWebapiStarter.Interfaces;
 
-namespace DotnetWebapiPostgres.Services
+namespace DotnetWebapiStarter.Services
 {
     /// <summary>
     /// 動態 Claim 轉換器：驗證成功後注入額外 Claim

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace DotnetWebapiPostgres.DTOs.Requests.Auth
+namespace DotnetWebapiStarter.DTOs.Requests.Auth
 {
     /// <summary>
     /// RefreshTokenRequest 用於 RefreshToken 流程。

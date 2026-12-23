@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <AssemblyName>DotnetWebapiPostgres</AssemblyName>
-    <RootNamespace>DotnetWebapiPostgres</RootNamespace>
+    <AssemblyName>DotnetWebapiStarter</AssemblyName>
+    <RootNamespace>DotnetWebapiStarter</RootNamespace>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

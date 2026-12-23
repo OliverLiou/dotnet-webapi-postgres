@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace DotnetWebapiPostgres.Validation;
+namespace DotnetWebapiStarter.Validation;
 
 /// <summary>
 /// 驗證密碼是否符合系統密碼規則。

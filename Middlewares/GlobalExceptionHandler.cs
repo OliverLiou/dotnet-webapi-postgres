@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
-using DotnetWebapiPostgres.DTOs.Responses;
+using DotnetWebapiStarter.DTOs.Responses;
 
-namespace DotnetWebapiPostgres.Middlewares
+namespace DotnetWebapiStarter.Middlewares
 {
     public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
     {

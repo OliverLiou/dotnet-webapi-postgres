@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.Interfaces
+namespace DotnetWebapiStarter.Interfaces
 {
     public interface IAvatarUrlBuilder
     {

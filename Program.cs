@@ -1,14 +1,14 @@
 using System.Reflection;
 using System.Text;
 using System.Text.Json.Serialization;
-using DotnetWebapiPostgres.Models.Context;
-using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.Interfaces;
-using DotnetWebapiPostgres.Settings;
-using DotnetWebapiPostgres.Services;
-using DotnetWebapiPostgres.Middlewares;
-using DotnetWebapiPostgres.Resolvers;
-using DotnetWebapiPostgres.Validation;
+using DotnetWebapiStarter.Models.Context;
+using DotnetWebapiStarter.Models.Entities;
+using DotnetWebapiStarter.Interfaces;
+using DotnetWebapiStarter.Settings;
+using DotnetWebapiStarter.Services;
+using DotnetWebapiStarter.Middlewares;
+using DotnetWebapiStarter.Resolvers;
+using DotnetWebapiStarter.Validation;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -50,9 +50,9 @@ builder.Services
         options.Password.RequireUppercase = false;
     })
     .AddPasswordValidator<UserPasswordValidator>()
-    .AddEntityFrameworkStores<TemplateContext>();
+    .AddEntityFrameworkStores<AppDbContext>();
 
-builder.Services.AddDbContext<TemplateContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -61,7 +61,7 @@ builder.Services.AddSwaggerGen(options =>
         var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
         options.IncludeXmlComments(xmlPath);
         options.EnableAnnotations();
-        options.SwaggerDoc("v1", new OpenApiInfo { Title = "DotnetWebapiPostgres", Version = "v1" });
+        options.SwaggerDoc("v1", new OpenApiInfo { Title = "DotnetWebapiStarter", Version = "v1" });
         options.AddSecurityDefinition("bearer", new OpenApiSecurityScheme
         {
             Type = SecuritySchemeType.Http,

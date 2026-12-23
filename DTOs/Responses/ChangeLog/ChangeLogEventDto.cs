@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.DTOs.Responses.ChangeLog;
+namespace DotnetWebapiStarter.DTOs.Responses.ChangeLog;
 
 /// <summary>
 /// 單一欄位的異動明細。

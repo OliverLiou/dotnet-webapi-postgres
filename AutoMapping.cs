@@ -1,11 +1,11 @@
 using AutoMapper;
-using DotnetWebapiPostgres.DTOs.Requests.Data;
-using DotnetWebapiPostgres.DTOs.Responses.Data;
-using DotnetWebapiPostgres.DTOs.Responses.User;
-using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.Resolvers;
+using DotnetWebapiStarter.DTOs.Requests.Data;
+using DotnetWebapiStarter.DTOs.Responses.Data;
+using DotnetWebapiStarter.DTOs.Responses.User;
+using DotnetWebapiStarter.Models.Entities;
+using DotnetWebapiStarter.Resolvers;
 
-namespace DotnetWebapiPostgres
+namespace DotnetWebapiStarter
 {
     public class AutoMapping : Profile
     {

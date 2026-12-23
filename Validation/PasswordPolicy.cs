@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.Validation;
+namespace DotnetWebapiStarter.Validation;
 
 /// <summary>
 /// 本機帳號密碼規則。

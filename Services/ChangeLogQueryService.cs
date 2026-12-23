@@ -3,16 +3,16 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Text.Json;
-using DotnetWebapiPostgres.DTOs.Responses.ChangeLog;
-using DotnetWebapiPostgres.DTOs.Responses.Data;
-using DotnetWebapiPostgres.Interfaces;
-using DotnetWebapiPostgres.Models.Context;
-using DotnetWebapiPostgres.Models.EntityLogs;
+using DotnetWebapiStarter.DTOs.Responses.ChangeLog;
+using DotnetWebapiStarter.DTOs.Responses.Data;
+using DotnetWebapiStarter.Interfaces;
+using DotnetWebapiStarter.Models.Context;
+using DotnetWebapiStarter.Models.EntityLogs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 
-namespace DotnetWebapiPostgres.Services;
+namespace DotnetWebapiStarter.Services;
 
 /// <summary>
 /// 讀取異動紀錄時，依 EF Model 補上顯示資訊。顯示資訊不寫入紀錄，所以修改 Entity 的設定後，舊紀錄也會跟著更新：
@@ -23,7 +23,7 @@ namespace DotnetWebapiPostgres.Services;
 /// </list>
 /// </summary>
 public sealed class ChangeLogQueryService(
-    TemplateContext context,
+    AppDbContext context,
     IRepositoryService<ChangeLog> changeLogRepository,
     IAvatarUrlBuilder avatarUrlBuilder) : IChangeLogQueryService
 {
@@ -34,7 +34,7 @@ public sealed class ChangeLogQueryService(
         typeof(float), typeof(double), typeof(decimal)
     ];
 
-    private readonly TemplateContext _context = context;
+    private readonly AppDbContext _context = context;
     private readonly IRepositoryService<ChangeLog> _changeLogRepository = changeLogRepository;
     private readonly IAvatarUrlBuilder _avatarUrlBuilder = avatarUrlBuilder;
 

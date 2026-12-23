@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.Settings
+namespace DotnetWebapiStarter.Settings
 {
     /// <summary>
     /// 大頭貼上傳相關設定

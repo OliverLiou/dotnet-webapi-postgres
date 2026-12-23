@@ -1,12 +1,12 @@
-using DotnetWebapiPostgres.DTOs.Responses.ChangeLog;
-using DotnetWebapiPostgres.DTOs.Responses.Data;
-using DotnetWebapiPostgres.Interfaces;
-using DotnetWebapiPostgres.Models.Entities;
+using DotnetWebapiStarter.DTOs.Responses.ChangeLog;
+using DotnetWebapiStarter.DTOs.Responses.Data;
+using DotnetWebapiStarter.Interfaces;
+using DotnetWebapiStarter.Models.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
 
-namespace DotnetWebapiPostgres.Controllers
+namespace DotnetWebapiStarter.Controllers
 {
     /// <summary>
     /// 異動紀錄查詢。新增其他 Entity 的查詢時，比照 FindUserChangeLog 加一個端點並呼叫

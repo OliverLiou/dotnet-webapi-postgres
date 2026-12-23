@@ -3,17 +3,17 @@ using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using DotnetWebapiPostgres.DTOs.Requests.Auth;
-using DotnetWebapiPostgres.DTOs.Responses;
-using DotnetWebapiPostgres.DTOs.Responses.Auth;
-using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.Interfaces;
-using DotnetWebapiPostgres.Settings;
+using DotnetWebapiStarter.DTOs.Requests.Auth;
+using DotnetWebapiStarter.DTOs.Responses;
+using DotnetWebapiStarter.DTOs.Responses.Auth;
+using DotnetWebapiStarter.Models.Entities;
+using DotnetWebapiStarter.Interfaces;
+using DotnetWebapiStarter.Settings;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Swashbuckle.AspNetCore.Annotations;
 
-namespace DotnetWebapiPostgres.Controllers
+namespace DotnetWebapiStarter.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]

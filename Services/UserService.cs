@@ -10,15 +10,15 @@ using Microsoft.Extensions.Options;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Webp;
 using SixLabors.ImageSharp.Processing;
-using DotnetWebapiPostgres.Interfaces;
-using DotnetWebapiPostgres.Models.Context;
-using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.DTOs.Responses.User;
-using DotnetWebapiPostgres.DTOs.Requests.User;
-using DotnetWebapiPostgres.Settings;
-using DotnetWebapiPostgres.Constants;
+using DotnetWebapiStarter.Interfaces;
+using DotnetWebapiStarter.Models.Context;
+using DotnetWebapiStarter.Models.Entities;
+using DotnetWebapiStarter.DTOs.Responses.User;
+using DotnetWebapiStarter.DTOs.Requests.User;
+using DotnetWebapiStarter.Settings;
+using DotnetWebapiStarter.Constants;
 
-namespace DotnetWebapiPostgres.Services
+namespace DotnetWebapiStarter.Services
 {
     /// <summary>
     /// 使用者業務邏輯服務實作
@@ -29,7 +29,7 @@ namespace DotnetWebapiPostgres.Services
         UserManager<User> userManager,
         RoleManager<Role> roleManager,
         IRepositoryService<IdentityUserRole<string>> userRoleRepository,
-        TemplateContext context,
+        AppDbContext context,
         IMemoryCache memoryCache,
         IOptions<AvatarSettings> avatarOptions) : IUserService
     {
@@ -40,7 +40,7 @@ namespace DotnetWebapiPostgres.Services
         private readonly RoleManager<Role> _roleManager = roleManager;
         private readonly IRepositoryService<
             IdentityUserRole<string>> _userRoleRepository = userRoleRepository;
-        private readonly TemplateContext _context = context;
+        private readonly AppDbContext _context = context;
         private readonly IMemoryCache _cache = memoryCache;
         private readonly AvatarSettings _avatarSettings = avatarOptions.Value;
 

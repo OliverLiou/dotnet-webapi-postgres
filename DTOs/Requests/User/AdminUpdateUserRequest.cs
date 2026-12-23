@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
-namespace DotnetWebapiPostgres.DTOs.Requests.User
+namespace DotnetWebapiStarter.DTOs.Requests.User
 {
     /// <summary>
     /// 管理員更新使用者基本資料與角色的請求 DTO

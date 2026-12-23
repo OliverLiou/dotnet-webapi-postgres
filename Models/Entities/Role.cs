@@ -1,10 +1,10 @@
-using DotnetWebapiPostgres.Models.EntityLogs;
+using DotnetWebapiStarter.Models.EntityLogs;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace DotnetWebapiPostgres.Models.Entities
+namespace DotnetWebapiStarter.Models.Entities
 {
     /// <summary>
     /// 角色資料表

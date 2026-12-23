@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace DotnetWebapiPostgres.Models.Entities
+namespace DotnetWebapiStarter.Models.Entities
 {
     /// <summary>
     /// Table1 的實體類別

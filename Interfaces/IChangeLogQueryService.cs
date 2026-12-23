@@ -1,7 +1,7 @@
-using DotnetWebapiPostgres.DTOs.Responses.ChangeLog;
-using DotnetWebapiPostgres.DTOs.Responses.Data;
+using DotnetWebapiStarter.DTOs.Responses.ChangeLog;
+using DotnetWebapiStarter.DTOs.Responses.Data;
 
-namespace DotnetWebapiPostgres.Interfaces
+namespace DotnetWebapiStarter.Interfaces
 {
     /// <summary>
     /// 查詢指定 Entity 的異動紀錄，並補上前端顯示所需的欄位名稱、值型別與外鍵名稱。

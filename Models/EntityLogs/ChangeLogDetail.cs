@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace DotnetWebapiPostgres.Models.EntityLogs
+namespace DotnetWebapiStarter.Models.EntityLogs
 {
     /// <summary>
     /// 單一 Entity 異動中的單一欄位異動明細。

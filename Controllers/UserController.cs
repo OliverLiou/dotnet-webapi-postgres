@@ -5,14 +5,14 @@ using System.Linq.Expressions;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using AutoMapper;
-using DotnetWebapiPostgres.Constants;
-using DotnetWebapiPostgres.DTOs.Requests.User;
-using DotnetWebapiPostgres.DTOs.Responses;
-using DotnetWebapiPostgres.DTOs.Responses.Data;
-using DotnetWebapiPostgres.DTOs.Responses.User;
-using DotnetWebapiPostgres.Extensions;
-using DotnetWebapiPostgres.Interfaces;
-using DotnetWebapiPostgres.Models.Entities;
+using DotnetWebapiStarter.Constants;
+using DotnetWebapiStarter.DTOs.Requests.User;
+using DotnetWebapiStarter.DTOs.Responses;
+using DotnetWebapiStarter.DTOs.Responses.Data;
+using DotnetWebapiStarter.DTOs.Responses.User;
+using DotnetWebapiStarter.Extensions;
+using DotnetWebapiStarter.Interfaces;
+using DotnetWebapiStarter.Models.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +20,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Swashbuckle.AspNetCore.Annotations;
 
-namespace DotnetWebapiPostgres.Controllers
+namespace DotnetWebapiStarter.Controllers
 {
     [Authorize]
     [ApiController]

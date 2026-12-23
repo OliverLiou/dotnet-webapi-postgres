@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.Models.EntityLogs;
+namespace DotnetWebapiStarter.Models.EntityLogs;
 
 /// <summary>
 /// 標記在屬性上，表示該欄位不納入 changelog 追蹤。

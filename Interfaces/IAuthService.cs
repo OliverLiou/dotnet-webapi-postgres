@@ -1,7 +1,7 @@
-using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.DTOs.Responses.User;
+using DotnetWebapiStarter.Models.Entities;
+using DotnetWebapiStarter.DTOs.Responses.User;
 
-namespace DotnetWebapiPostgres.Interfaces
+namespace DotnetWebapiStarter.Interfaces
 {
     public interface IAuthService
     {

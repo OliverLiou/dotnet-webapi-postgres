@@ -1,19 +1,19 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Text.Json;
-using DotnetWebapiPostgres.Interfaces;
-using DotnetWebapiPostgres.Models.Context;
-using DotnetWebapiPostgres.Models.EntityLogs;
+using DotnetWebapiStarter.Interfaces;
+using DotnetWebapiStarter.Models.Context;
+using DotnetWebapiStarter.Models.EntityLogs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
-namespace DotnetWebapiPostgres.Services
+namespace DotnetWebapiStarter.Services
 {
     /// <summary>
     /// 泛型 Repository 實作，並自動記錄欄位異動（Create / Update / Delete）。
     /// </summary>
     public class RepositoryService<TEntity>(
-        TemplateContext context,
+        AppDbContext context,
         IConfiguration configuration,
         ChangeLogDiffService diffService)
         : IRepositoryService<TEntity>
@@ -22,7 +22,7 @@ namespace DotnetWebapiPostgres.Services
         private static readonly MethodInfo StringContainsMethod =
             typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
 
-        private readonly TemplateContext _context = context;
+        private readonly AppDbContext _context = context;
         private readonly ChangeLogDiffService _diffService = diffService;
         private readonly IReadOnlyList<TrackedField<TEntity>> _trackedFields = BuildTrackedFields(context);
         private readonly string _createAction = GetRequiredAction(configuration, "Create");
@@ -580,7 +580,7 @@ namespace DotnetWebapiPostgres.Services
         }
 
         private static IReadOnlyList<TrackedField<TEntity>> BuildTrackedFields(
-            TemplateContext context)
+            AppDbContext context)
         {
             var entityType = context.Model.FindEntityType(typeof(TEntity))
                 ?? throw new InvalidOperationException(

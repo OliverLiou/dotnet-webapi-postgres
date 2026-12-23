@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 
-namespace DotnetWebapiPostgres.Interfaces
+namespace DotnetWebapiStarter.Interfaces
 {
     /// <summary>
     /// 提供實體存取與欄位異動日誌的泛型 Repository。

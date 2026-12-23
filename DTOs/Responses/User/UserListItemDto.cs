@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.DTOs.Responses.User
+namespace DotnetWebapiStarter.DTOs.Responses.User
 {
     /// <summary>
     /// 使用者列表單筆資料的回應 DTO

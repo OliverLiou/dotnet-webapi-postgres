@@ -1,7 +1,7 @@
-using DotnetWebapiPostgres.Interfaces;
+using DotnetWebapiStarter.Interfaces;
 using Microsoft.AspNetCore.Http.Extensions;
 
-namespace DotnetWebapiPostgres.Services
+namespace DotnetWebapiStarter.Services
 {
     public sealed class AvatarUrlBuilder(IHttpContextAccessor httpContextAccessor) : IAvatarUrlBuilder
     {

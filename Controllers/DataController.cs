@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using AutoMapper;
-using DotnetWebapiPostgres.DTOs.Requests.Data;
-using DotnetWebapiPostgres.DTOs.Responses.Data;
-using DotnetWebapiPostgres.Extensions;
-using DotnetWebapiPostgres.Interfaces;
-using DotnetWebapiPostgres.Models.Entities;
+using DotnetWebapiStarter.DTOs.Requests.Data;
+using DotnetWebapiStarter.DTOs.Responses.Data;
+using DotnetWebapiStarter.Extensions;
+using DotnetWebapiStarter.Interfaces;
+using DotnetWebapiStarter.Models.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
 using System.Linq.Expressions;
 
-namespace DotnetWebapiPostgres.Controllers
+namespace DotnetWebapiStarter.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]

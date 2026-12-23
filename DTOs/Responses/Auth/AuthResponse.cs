@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.DTOs.Responses.Auth
+namespace DotnetWebapiStarter.DTOs.Responses.Auth
 {
     public class AuthResponse
     {

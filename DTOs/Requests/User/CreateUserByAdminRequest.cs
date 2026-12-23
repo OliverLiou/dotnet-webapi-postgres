@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using DotnetWebapiPostgres.Validation;
+using DotnetWebapiStarter.Validation;
 
-namespace DotnetWebapiPostgres.DTOs.Requests.User;
+namespace DotnetWebapiStarter.DTOs.Requests.User;
 
 /// <summary>
 /// 管理員建立本機使用者的請求 DTO。

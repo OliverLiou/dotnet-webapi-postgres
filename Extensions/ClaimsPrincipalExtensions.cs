@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace DotnetWebapiPostgres.Extensions;
+namespace DotnetWebapiStarter.Extensions;
 
 public static class ClaimsPrincipalExtensions
 {

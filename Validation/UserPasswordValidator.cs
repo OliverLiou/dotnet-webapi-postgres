@@ -1,7 +1,7 @@
-using DotnetWebapiPostgres.Models.Entities;
+using DotnetWebapiStarter.Models.Entities;
 using Microsoft.AspNetCore.Identity;
 
-namespace DotnetWebapiPostgres.Validation;
+namespace DotnetWebapiStarter.Validation;
 
 /// <summary>
 /// 在 Identity 建立或變更密碼時套用系統密碼規則。
