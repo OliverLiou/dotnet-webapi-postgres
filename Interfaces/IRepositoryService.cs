@@ -1,47 +1,35 @@
 using System.Linq.Expressions;
 
-namespace DotnetWebapiPostgres.Interfaces
+namespace DotnetWebapiStarter.Interfaces
 {
     /// <summary>
-    /// 泛型 Repository 介面，約束提升到介面級別
+    /// 提供實體存取與欄位異動日誌的泛型 Repository。
     /// </summary>
-    /// <typeparam name="T">實體類型</typeparam>
-    /// <typeparam name="TLog">日誌實體類型</typeparam>
-    public interface IRepositoryService<T, TLog> where T : class where TLog : class, ILogInterface
+    public interface IRepositoryService<TEntity>
+        where TEntity : class
     {
-        /// <summary>
-        /// 取得單筆資料，可選擇是否不進行變更追蹤 (asNoTracking)
-        /// </summary>
-        Task<T?> GetDataWithIdAsync(object[] id, bool asNoTracking = false);
+        Task<TEntity?> GetDataWithIdAsync(object[] id, bool asNoTracking = false);
+
+        Task SaveSingleDataAsync(TEntity entity, string editorUserId);
+
+        Task SaveMultipleDataAsync(List<TEntity> entities, string editorUserId);
+
+        Task DeleteSingleDataAsync(object[] id, string editorUserId);
 
         /// <summary>
-        /// 在同一個交易中完成，新增或更新單筆資料，並記錄操作日誌。
+        /// 為已由外部流程保存的新增實體建立 Create 異動日誌。
         /// </summary>
-        Task SaveSingleDataAsync(T entity, string editorName);
+        Task CreateChangeLogAsync(TEntity entity, string editorUserId);
 
-        /// <summary>
-        /// 在同一個交易中完成，新增或更新多筆資料，並記錄操作日誌。
-        /// excuteTime與editorName需要一致
-        /// </summary>
-        Task SaveMultipleDataAsync(List<T> entities, string editorName);
+        Task<List<TEntity>> GetAllDataAsync();
 
-        /// <summary>
-        /// 在同一個交易中完成，刪除單筆資料，並記錄操作日誌。
-        /// </summary>
-        Task DeleteSingleDataAsync(object[] id, string editorName);
-
-        /// <summary>
-        /// 取得整個Table資料
-        /// </summary>
-        Task<List<T>> GetAllDataAsync();
-
-        /// <summary>
-        /// 找出範圍內的資料, 可下條件式、一般搜尋、排序
-        /// </summary>
-        Task<(List<T>, int)> FindDataAsync(int currentPage, int pageSize, string? querySearch,
-                                           Expression<Func<T, bool>>? predicate,
-                                           List<(string, bool)> sortColumns);
+        Task<(List<TEntity>, int)> FindDataAsync(
+            int currentPage,
+            int pageSize,
+            string? querySearch,
+            Expression<Func<TEntity, bool>>? predicate,
+            List<(string, bool)> sortColumns,
+            Expression<Func<TEntity, bool>>? entityIds = null,
+            Func<IQueryable<TEntity>, IQueryable<TEntity>>? includeQuery = null);
     }
 }
-
-

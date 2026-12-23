@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace DotnetWebapiPostgres.DTOs.Requests.Auth
+namespace DotnetWebapiStarter.DTOs.Requests.Auth
 {
     public class AdLoginRequest
     {

@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.DTOs.Responses
+namespace DotnetWebapiStarter.DTOs.Responses
 {
     /// <summary>
     /// 統一錯誤回應格式

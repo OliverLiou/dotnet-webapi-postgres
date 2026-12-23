@@ -1,6 +1,6 @@
 <div align="center">
 
-# Oliver DotNet Web API PostgreSQL Template
+# Oliver DotNet Web API Starter
 *基於 .NET 10 與 PostgreSQL 的企業級後端 API 開發樣板*
 
 [特色功能](#特色功能) • [快速開始](#快速開始) • [專案架構](#專案架構) • [核心機制](#核心機制) • [API 端點說明](#api-端點說明) • [範本安裝](#範本安裝)
@@ -26,8 +26,8 @@
 ### 1. 取得專案原始碼 (Git Clone)
 首先，將本專案複製到您的本地端：
 ```bash
-git clone https://github.com/OliverLiou/dotnet-webapi-postgres.git
-cd dotnet-webapi-postgres
+git clone https://github.com/OliverLiou/dotnet-webapi-starter.git
+cd dotnet-webapi-starter
 ```
 
 ### 2. 設定環境參數
@@ -41,8 +41,9 @@ cp appsettings.template.jsonc appsettings.json
 - **LdapSettings**: 若需要使用 AD 登入驗證，設定 AD 伺服器與服務帳號。
 
 ### 3. 進行資料庫遷移 (EF Core Migrations)
-確保您的電腦上已安裝 `dotnet-ef` 工具。在專案目錄下執行以下指令以套用資料庫 Schema：
+確保您的電腦上已安裝 `dotnet-ef` 工具。在專案目錄下執行以下指令以建立初始遷移並套用資料庫 Schema：
 ```bash
+dotnet ef migrations add InitialCreate
 dotnet ef database update
 ```
 
@@ -66,7 +67,7 @@ dotnet run
 ├── Middlewares/          # 中介軟體層 (全域異常捕獲、Claims 轉換)
 ├── Migrations/           # Entity Framework Core 資料庫遷移檔案
 ├── Models/               # 資料實體與 DbContext 
-│   ├── Context/          # Database Context (TemplateContext)
+│   ├── Context/          # Database Context (AppDbContext)
 │   ├── Entities/         # 資料庫 Table 實體 (User, Role, Table1 等)
 │   └── EntityLogs/       # 稽核日誌實體 (UserLog, Table1Log 等)
 ├── Properties/           # 專案執行檔與 Port 連接埠配置
@@ -74,21 +75,23 @@ dotnet run
 ├── Settings/             # 系統強型別配置類別 (JwtSettings, LdapSettings)
 ├── AutoMapping.cs        # AutoMapper 物件映射設定檔
 ├── Program.cs            # 應用程式啟動點與服務容器註冊中心
-└── DotnetWebapiPostgres.csproj # .NET 專案檔
+└── DotnetWebapiStarter.csproj # .NET 專案檔
 ```
 
 ## 核心機制
 
 ### 自動稽核日誌 (Audit Log)
-為確保資料異動的安全與可追溯性，樣板設計了**泛型稽核日誌機制**：
-1. **日誌約束介面**：所有日誌類別需實作 `ILogInterface`，用以規範 `EditorName` (異動者)、`ExecuteTime` (執行時間) 與 `MethodName` (操作類型)。
-2. **Repository 攔截**：透過實作 `IRepositoryService<T, TLog>` 的 `RepositoryService`。當呼叫 `SaveSingleDataAsync`、`SaveMultipleDataAsync` 或 `DeleteSingleDataAsync` 時，系統會在**同一個資料庫交易 (Transaction) 內**：
-   - 執行業務資料的寫入/修改/刪除。
-   - 自動透過 AutoMapper 將變更後的 Entity 對應轉換成 `TLog` 稽核實體並寫入日誌表。
-   - 確保兩者同時成功或失敗（Atomicity）。
+為確保資料異動的安全與可追溯性，`RepositoryService<TEntity>` 會在新增、更新及刪除資料時建立 `ChangeLog`、`ChangeLogEntry` 與欄位層級的 `ChangeLogDetail`。
+
+每個 `ChangeLogEntry` 也會建立 `ChangeLogEntryRelation`：
+- 記錄異動實體自身，以及 EF Core 模型中以主鍵為目標的直接外鍵關聯。
+- 使用 `RelatedEntityName` 與 `RelatedEntityKeyJson` 共同辨識關聯，避免不同 Entity 使用相同鍵值時互相混淆，並支援複合主鍵。
+- 更新資料時記錄更新前後關聯的聯集，因此外鍵改綁後，新舊關聯對象都能查到該次異動。
+- 不遞迴追蹤間接關聯，也不會回填 migration 建立前的既有異動紀錄。
+
 
 > [!IMPORTANT]
-> 進行任何資料寫入操作時，必須傳入 `editorName` 以利系統準確追蹤異動者身分。
+> 進行任何資料寫入操作時，必須傳入 `editorUserId` 以準確追蹤異動者身分。
 
 ## API 端點說明
 
@@ -125,7 +128,7 @@ dotnet run
 ```bash
 dotnet new install .
 ```
-安裝成功後，可以在範本清單中看到 `oliver-webapi-postgres` 範本。
+安裝成功後，可以在範本清單中看到 `oliver-webapi-starter` 範本。
 
 > [!NOTE]
 > 若未來需要解除安裝本樣板，可執行以下指令：
@@ -136,6 +139,6 @@ dotnet new install .
 ### 2. 使用樣板建立新專案
 在您想要建立專案的目標目錄下，執行：
 ```bash
-dotnet new oliver-webapi-postgres -n YourProjectName
+dotnet new oliver-webapi-starter -n YourProjectName
 ```
 此命令會自動以您的專案名稱替換所有的命名空間（Namespace）與專案檔名。

@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.Interfaces
+namespace DotnetWebapiStarter.Interfaces
 {
     /// <summary>
     /// 統一商業邏輯層介面

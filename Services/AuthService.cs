@@ -1,24 +1,24 @@
 using System.DirectoryServices.Protocols;
 using System.Net;
-using DotnetWebapiPostgres.DTOs.Responses.User;
-using DotnetWebapiPostgres.Interfaces;
-using DotnetWebapiPostgres.Models.Context;
-using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.Settings;
+using DotnetWebapiStarter.DTOs.Responses.User;
+using DotnetWebapiStarter.Interfaces;
+using DotnetWebapiStarter.Models.Context;
+using DotnetWebapiStarter.Models.Entities;
+using DotnetWebapiStarter.Settings;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
 
-namespace DotnetWebapiPostgres.Services
+namespace DotnetWebapiStarter.Services
 {
     public class AuthService(
-        TemplateContext context,
+        AppDbContext context,
         IOptions<LdapSettings> ldapOptions,
         UserManager<User> userManager,
         ILogger<AuthService> logger) : IAuthService
     {
-        private readonly TemplateContext _context = context;
+        private readonly AppDbContext _context = context;
         private readonly LdapSettings _ldapSettings = ldapOptions.Value;
         private readonly UserManager<User> _userManager = userManager;
         private readonly ILogger<AuthService> _logger = logger;
@@ -231,7 +231,11 @@ namespace DotnetWebapiPostgres.Services
 
         public async Task<User?> GetUserByIdAsync(string userId) => await _userManager.FindByIdAsync(userId);
 
-        public async Task<IList<string>> GetUserRoleNamesAsync(User user) => await _userManager.GetRolesAsync(user);
+        public async Task<User?> GetUserWithRolesByIdAsync(string userId) =>
+            await _context.Users
+                .AsNoTracking()
+                .Include(user => user.Roles)
+                .FirstOrDefaultAsync(user => user.Id == userId);
 
         /// <summary>
         /// 驗證一般登入的帳號與密碼雜湊

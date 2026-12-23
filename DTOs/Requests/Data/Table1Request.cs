@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.DTOs.Requests.Data
+namespace DotnetWebapiStarter.DTOs.Requests.Data
 {
     /// <summary>
     /// Table1 資料的請求物件

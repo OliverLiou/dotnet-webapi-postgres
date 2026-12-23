@@ -1,13 +1,13 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.Interfaces;
-using DotnetWebapiPostgres.Settings;
+using DotnetWebapiStarter.Models.Entities;
+using DotnetWebapiStarter.Interfaces;
+using DotnetWebapiStarter.Settings;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Options;
 
-namespace DotnetWebapiPostgres.Services
+namespace DotnetWebapiStarter.Services
 {
     public class JwtService(IOptions<JwtSettings> jwtOptions) : IJwtService
     {

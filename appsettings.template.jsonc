@@ -1,6 +1,6 @@
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Host=your_host;Database=your_database;Username=your_username;Password=your_password"
+    "DefaultConnection": "Host=your_host;Port=your_port;Database=your_database;Username=your_username;Password=your_password;pooling=true"
   },
   "JwtSettings": {
     "SecretKey": "please provide your secret key here",
@@ -17,11 +17,9 @@
     "ServiceUsername": "please provide service username here",
     "ServicePassword": "please provide service password here"
   },
-  "MethodName": {
+  "ActionName": {
     "Create": "Create",
     "Update": "Update",
     "Delete": "Delete"
-  },
-  // you can change the system name if you want, it will be used in the log to indicate the operation is performed by system
-  "SystemName": "System" 
+  }
 }

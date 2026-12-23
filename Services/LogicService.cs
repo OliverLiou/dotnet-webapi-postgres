@@ -1,6 +1,6 @@
-using DotnetWebapiPostgres.Interfaces;
+using DotnetWebapiStarter.Interfaces;
 
-namespace DotnetWebapiPostgres.Services
+namespace DotnetWebapiStarter.Services
 {
     /// <summary>
     /// 統一商業邏輯層服務實作

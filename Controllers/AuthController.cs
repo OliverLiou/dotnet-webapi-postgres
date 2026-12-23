@@ -2,20 +2,18 @@ using System;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using DotnetWebapiPostgres.DTOs.Requests.Auth;
-using DotnetWebapiPostgres.DTOs.Responses;
-using DotnetWebapiPostgres.DTOs.Responses.Auth;
-using DotnetWebapiPostgres.DTOs.Responses.User;
-using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.Models.EntityLogs;
-using DotnetWebapiPostgres.Interfaces;
-using DotnetWebapiPostgres.Settings;
+using DotnetWebapiStarter.DTOs.Requests.Auth;
+using DotnetWebapiStarter.DTOs.Responses;
+using DotnetWebapiStarter.DTOs.Responses.Auth;
+using DotnetWebapiStarter.Models.Entities;
+using DotnetWebapiStarter.Interfaces;
+using DotnetWebapiStarter.Settings;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Swashbuckle.AspNetCore.Annotations;
 
-namespace DotnetWebapiPostgres.Controllers
+namespace DotnetWebapiStarter.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
@@ -23,21 +21,17 @@ namespace DotnetWebapiPostgres.Controllers
         IJwtService jwtService,
         IAuthService authService,
         IUserService userService,
-        IConfiguration configuration,
         ILogger<AuthController> logger,
         IOptions<JwtSettings> jwtOptions) : ControllerBase
     {
         private readonly IJwtService _jwtService = jwtService;
         private readonly IAuthService _authService = authService;
         private readonly IUserService _userService = userService;
-        private readonly string _systemUserName = configuration["SystemName"] ?? "System";
         private readonly ILogger<AuthController> _logger = logger;
         private readonly JwtSettings _jwtSettings = jwtOptions.Value;
-        
-        /// <summary>
-        /// AD 登入，驗證成功後會自動建立使用者資料（如果尚未存在），並回傳 JWT access token 和 refresh token
-        /// </summary>
+
         [HttpPost("AdLogin")]
+        [SwaggerOperation(Summary = "AD 登入", Description = "驗證 AD 帳號密碼；成功後建立或更新使用者資料，並回傳 JWT access token 與 refresh token")]
         public async Task<ActionResult<AuthResponse>> AdLogin([FromBody] AdLoginRequest request)
         {
             var userName = request.UserName;
@@ -53,8 +47,11 @@ namespace DotnetWebapiPostgres.Controllers
             }
 
             // 透過 UserService 建立或更新使用者資料，並更新最後登入時間
-            var user = await _userService.CreateOrUpdateUserOnLoginAsync(userName, adUserInfo, _systemUserName);
-            
+            var systemAutoUser = await _userService.GetSystemAutoUserAsync();
+            var user = await _userService.CreateOrUpdateUserOnLoginAsync(
+                userName,
+                adUserInfo,
+                systemAutoUser.Id);
 
             // 生成 JWT token
             var expiryInHours = _jwtSettings.ExpiryInHours;
@@ -65,10 +62,8 @@ namespace DotnetWebapiPostgres.Controllers
             return Ok(new AuthResponse { AccessToken = accessToken, RefreshToken = refreshToken });
         }
 
-        /// <summary>
-        /// 一般登入，驗證成功後會回傳 JWT access token 和 refresh token
-        /// </summary>
         [HttpPost("Login")]
+        [SwaggerOperation(Summary = "一般登入", Description = "驗證本機帳號密碼，成功後回傳 JWT access token 與 refresh token")]
         public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest request)
         {
             var userName = request.UserName;
@@ -89,7 +84,8 @@ namespace DotnetWebapiPostgres.Controllers
             }
 
             // 更新最後登入時間
-            await _userService.UpdateLastLoginTimeAsync(user, _systemUserName);
+            var systemAutoUser = await _userService.GetSystemAutoUserAsync();
+            await _userService.UpdateLastLoginTimeAsync(user, systemAutoUser.Id);
 
             // 生成 JWT token
             var accessToken = _jwtService.GenerateToken(user, _jwtSettings.ExpiryInHours, JwtTokenTypes.Access);
@@ -98,48 +94,8 @@ namespace DotnetWebapiPostgres.Controllers
             return Ok(new AuthResponse { AccessToken = accessToken, RefreshToken = refreshToken });
         }
 
-        /// <summary>
-        /// 取得使用者個人資料，包含姓名、Email、角色等資訊
-        /// </summary>
-        [Authorize]
-        [HttpGet("UserProfile")]
-        public async Task<ActionResult<UserInfoDto>> UserProfile()
-        {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (string.IsNullOrWhiteSpace(userId))
-            {
-                _logger.LogWarning("UserProfile 無法從 token 取得使用者識別");
-                return Unauthorized(new ErrorResponse { Message = "認證失敗" });
-            }
-
-            var user = await _authService.GetUserByIdAsync(userId);
-
-            if (user == null)
-            {
-                _logger.LogWarning("UserProfile 查無使用者: {UserId}", userId);
-                return NotFound(new ErrorResponse { Message = "查無使用者" });
-            }
-
-            var roleNames = await _authService.GetUserRoleNamesAsync(user);
-
-            var userInfo = new UserInfoDto
-            {
-                Id = user.Id,
-                UserName = user.UserName ?? string.Empty,
-                EmployeeName = user.EmployeeName ?? string.Empty,
-                Email = user.Email ?? string.Empty,
-                RoleNames = roleNames.ToList()
-            };
-
-            return Ok(userInfo);
-        }
-
-        
-        /// <summary>
-        /// 使用 refresh token 換發新的 access token, 沿用原 refresh token(不另行換發)
-        /// </summary>
         [HttpPost("RefreshToken")]
+        [SwaggerOperation(Summary = "更新 Access Token", Description = "使用 refresh token 換發新的 access token，並沿用原 refresh token")]
         public async Task<ActionResult<AuthResponse>> RefreshToken([FromBody] RefreshTokenRequest request)
         {
             ClaimsPrincipal refreshPrincipal;
@@ -199,4 +155,3 @@ namespace DotnetWebapiPostgres.Controllers
 
     }
 }
-

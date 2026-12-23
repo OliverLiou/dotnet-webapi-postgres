@@ -1,7 +1,7 @@
-using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.DTOs.Responses.User;
+using DotnetWebapiStarter.Models.Entities;
+using DotnetWebapiStarter.DTOs.Responses.User;
 
-namespace DotnetWebapiPostgres.Interfaces
+namespace DotnetWebapiStarter.Interfaces
 {
     public interface IAuthService
     {
@@ -10,8 +10,7 @@ namespace DotnetWebapiPostgres.Interfaces
         Task<(bool IsSuccess, User? User)> PasswordAuthenticateAsync(string username, string password);
         Task<User?> GetUserByUserNameAsync(string userName);
         Task<User?> GetUserByIdAsync(string userId);
-        Task<IList<string>> GetUserRoleNamesAsync(User user);
+        Task<User?> GetUserWithRolesByIdAsync(string userId);
     }
 }
-
 

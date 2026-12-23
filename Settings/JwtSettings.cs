@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.Settings;
+namespace DotnetWebapiStarter.Settings;
 
 public sealed class JwtSettings
 {

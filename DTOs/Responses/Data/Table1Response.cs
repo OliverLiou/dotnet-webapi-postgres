@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.DTOs.Responses.Data
+namespace DotnetWebapiStarter.DTOs.Responses.Data
 {
     /// <summary>
     /// Table1 資料的回應 DTO

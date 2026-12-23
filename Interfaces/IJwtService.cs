@@ -1,7 +1,7 @@
 using System.Security.Claims;
-using DotnetWebapiPostgres.Models.Entities;
+using DotnetWebapiStarter.Models.Entities;
 
-namespace DotnetWebapiPostgres.Interfaces
+namespace DotnetWebapiStarter.Interfaces
 {
     public interface IJwtService
     {

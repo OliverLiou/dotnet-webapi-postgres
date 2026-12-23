@@ -1,4 +1,4 @@
-namespace DotnetWebapiPostgres.DTOs.Requests.Auth
+namespace DotnetWebapiStarter.DTOs.Requests.Auth
 {
     /// <summary>
     /// 一般登入請求 DTO

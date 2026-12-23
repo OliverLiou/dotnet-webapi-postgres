@@ -1,10 +1,11 @@
 using AutoMapper;
-using DotnetWebapiPostgres.DTOs.Requests.Data;
-using DotnetWebapiPostgres.DTOs.Responses.Data;
-using DotnetWebapiPostgres.Models.Entities;
-using DotnetWebapiPostgres.Models.EntityLogs;
+using DotnetWebapiStarter.DTOs.Requests.Data;
+using DotnetWebapiStarter.DTOs.Responses.Data;
+using DotnetWebapiStarter.DTOs.Responses.User;
+using DotnetWebapiStarter.Models.Entities;
+using DotnetWebapiStarter.Resolvers;
 
-namespace DotnetWebapiPostgres
+namespace DotnetWebapiStarter
 {
     public class AutoMapping : Profile
     {
@@ -13,15 +14,26 @@ namespace DotnetWebapiPostgres
             #region  --Model--
             CreateMap<Table1Request, Table1>();
             CreateMap<Table1, Table1Response>();
-            CreateMap<User, UserResponse>();
+            CreateMap<Role, RoleResponse>()
+                .ForMember(
+                    destination => destination.RoleName,
+                    options => options.MapFrom(source => source.Name));
+            CreateMap<User, UserInfoDto>()
+                .ForMember(
+                    destination => destination.RoleDescs,
+                    options => options.MapFrom(source => source.Roles.Select(role => role.RoleDesc)))
+                .ForMember(
+                    destination => destination.AvatarUrl,
+                    options => options.MapFrom<AvatarUrlResolver<UserInfoDto>>());
+            CreateMap<User, UserListItemDto>()
+                .ForMember(
+                    destination => destination.AvatarUrl,
+                    options => options.MapFrom<AvatarUrlResolver<UserListItemDto>>());
+            // ChangeLog 的 DTO 由 ChangeLogQueryService 依 EF Model 組成，不走 AutoMapper。
+
             // CreateMap<, >().ReverseMap();
             #endregion
 
-            #region  --ModelLog--
-            CreateMap<Table1, Table1Log>().ReverseMap();
-            CreateMap<User, UserLog>().ReverseMap();
-            CreateMap<Microsoft.AspNetCore.Identity.IdentityUserRole<string>, UserRoleLog>().ReverseMap();
-            #endregion
         }
     }
 }
